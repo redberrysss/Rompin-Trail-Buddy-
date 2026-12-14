@@ -52,6 +52,7 @@ export default function Download() {
   ]
 
   const versionChanges = [
+    'New Calm Sounds button: rain, waves or soft music for children who feel overwhelmed, with no internet needed',
     'A calmer new look across every screen, with larger text and buttons',
     'Four guided activities: Nature Walk, Sensory Activity, Nature Treasure Hunt and Nature Art',
     'Nature photo capture with on-device suggestions that you confirm yourself',
@@ -120,10 +121,10 @@ export default function Download() {
                 </p>
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs text-muted mb-6">
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
-                    Version 1.1.0
+                    Version 1.2.0
                   </span>
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
-                    ~80 MB
+                    ~88 MB
                   </span>
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
                     Android 8.0+
@@ -210,10 +211,10 @@ export default function Download() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h2 className="text-3xl md:text-4xl font-black text-forest-dark mb-4">
-              Version 1.1.0 Release Notes
+              Version 1.2.0 Release Notes
             </h2>
             <p className="text-lg text-muted">
-              A redesigned app with four complete guided activities.
+              Calming sounds that children can reach from every activity.
             </p>
           </div>
           <motion.div
@@ -225,7 +226,7 @@ export default function Download() {
           >
             <div className="flex items-center gap-3 mb-6">
               <span className="bg-forest text-white text-xs font-bold px-3 py-1 rounded-full">
-                v1.1.0
+                v1.2.0
               </span>
               <span className="text-sm text-muted">December 2026 update</span>
             </div>

@@ -124,7 +124,7 @@ export const facilitatorBenefits = [
 
 export const appInfo = {
   platform: 'Android',
-  version: '1.1.0',
+  version: '1.2.0',
   fileType: 'APK',
   price: 'Free',
   internet: 'Required for account and cloud synchronization',
