@@ -1,24 +1,36 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Nunito';
+  src: url('/nunito.ttf') format('truetype');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+/* Shared with the Android app (lib/theme/app_theme.dart). */
 @theme {
-  --color-forest: #2d5016;
-  --color-forest-green: #2d5016;
-  --color-forest-dark: #1a3a0a;
-  --color-forest-light: #4a7c2e;
-  --color-nature: #6b8f3c;
-  --color-nature-green: #6b8f3c;
-  --color-nature-light: #a3c46e;
-  --color-earth: #8b6914;
-  --color-earth-brown: #8b6914;
-  --color-earth-light: #c4a35a;
-  --color-sky: #4a90d9;
-  --color-sky-light: #87ceeb;
-  --color-cream: #fdf8f0;
-  --color-cream-dark: #f5ead6;
-  --color-leaf: #3d7a1a;
-  --color-leaf-light: #7cb342;
-  --color-sunset: #e8a838;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --color-forest: #1f6f4a;
+  --color-forest-green: #1f6f4a;
+  --color-forest-dark: #0f4630;
+  --color-forest-light: #2b7a55;
+  --color-nature: #2b7a55;
+  --color-nature-green: #2b7a55;
+  --color-nature-light: #b9e3cc;
+  --color-earth: #52635a;
+  --color-earth-brown: #52635a;
+  --color-earth-light: #c9d6cc;
+  --color-muted: #52635a;
+  --color-sky: #3b82b8;
+  --color-sky-light: #e5eff8;
+  --color-cream: #f7f8f1;
+  --color-cream-dark: #e0e8dd;
+  --color-leaf: #2b7a55;
+  --color-leaf-light: #a9d8be;
+  --color-sunset: #f2b632;
+  --color-sun: #ffc94d;
+  --color-sun-soft: #fff1cf;
+  --color-blossom: #fbe8ec;
+  --font-sans: 'Nunito', system-ui, -apple-system, sans-serif;
 }
 
 html {
@@ -28,22 +40,37 @@ html {
 body {
   font-family: var(--font-sans);
   background-color: var(--color-cream);
-  color: #1a1a1a;
+  color: #17281f;
+  font-size: 1.0625rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
+h1, h2, h3 {
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 *:focus-visible {
   outline: 3px solid var(--color-sky);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: 3px;
 }
 
 ::selection {
-  background-color: var(--color-nature-light);
+  background-color: var(--color-sun);
   color: var(--color-forest-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

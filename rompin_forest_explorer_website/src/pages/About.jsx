@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -19,7 +20,7 @@ import {
 } from 'lucide-react'
 
 const fadeInUp = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
 }
 
@@ -35,44 +36,19 @@ function SectionTitle({ title, subtitle, light = false }) {
         {title}
       </h2>
       {subtitle && (
-        <p className={`text-lg ${light ? 'text-nature-light/90' : 'text-nature/80'}`}>{subtitle}</p>
+        <p className={`text-lg ${light ? 'text-nature-light/90' : 'text-muted'}`}>{subtitle}</p>
       )}
     </div>
-  )
-}
-
-function PageHeader({ title, subtitle }) {
-  return (
-    <section className="bg-gradient-to-br from-forest-dark via-forest to-forest-light py-20 md:py-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-4xl md:text-5xl font-bold text-white mb-4"
-        >
-          {title}
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="text-lg text-white/80 max-w-2xl mx-auto"
-        >
-          {subtitle}
-        </motion.p>
-      </div>
-    </section>
   )
 }
 
 function Section({ children, className = '' }) {
   return (
     <motion.section
-      initial="hidden"
+      initial={false}
       whileInView="visible"
       viewport={{ once: true, margin: '-50px' }}
-      variants={{ hidden: { opacity: 0 }, visible: { opacity: 1, transition: { duration: 0.5 } } }}
+      variants={{ hidden: { opacity: 1 }, visible: { opacity: 1, transition: { duration: 0.5 } } }}
       className={className}
     >
       {children}
@@ -90,9 +66,9 @@ export default function About() {
 
       <Section className="bg-white py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <h2 className="text-3xl font-bold text-forest-dark mb-6">Overview</h2>
-            <div className="space-y-5 text-nature/80 leading-relaxed">
+          <motion.div variants={fadeInUp} initial={false} whileInView="visible" viewport={{ once: true }}>
+            <h2 className="text-3xl font-black text-forest-dark mb-6">Overview</h2>
+            <div className="space-y-5 text-muted leading-relaxed">
               <p>
                 Rompin Forest Explorer is a mobile application specifically designed to make outdoor
                 nature learning accessible and enjoyable for children with autism spectrum disorder
@@ -122,7 +98,7 @@ export default function About() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             variants={fadeInUp}
-            initial="hidden"
+            initial={false}
             whileInView="visible"
             viewport={{ once: true }}
             className="bg-white/10 backdrop-blur-sm rounded-3xl p-10 md:p-14 border border-white/10"
@@ -139,7 +115,7 @@ export default function About() {
               powerful teacher, and every child deserves the opportunity to explore, discover, and
               learn in natural environments.
             </p>
-            <p className="text-white/70 leading-relaxed">
+            <p className="text-white/85 leading-relaxed">
               Through thoughtful design, evidence-based practices, and deep understanding of autism,
               we aim to remove barriers that prevent children with ASD from fully participating in
               outdoor education. Rompin Forest Explorer is more than an app — it is a commitment to
@@ -151,9 +127,9 @@ export default function About() {
 
       <Section className="bg-white py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <h2 className="text-3xl font-bold text-forest-dark mb-6">Why This App Was Created</h2>
-            <div className="space-y-5 text-nature/80 leading-relaxed">
+          <motion.div variants={fadeInUp} initial={false} whileInView="visible" viewport={{ once: true }}>
+            <h2 className="text-3xl font-black text-forest-dark mb-6">Why This App Was Created</h2>
+            <div className="space-y-5 text-muted leading-relaxed">
               <p>
                 Children with autism often face significant challenges when participating in outdoor
                 activities. Unstructured environments, unpredictable schedules, sensory overload,
@@ -183,7 +159,7 @@ export default function About() {
       <Section className="bg-cream py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionTitle title="Who It's For" subtitle="Rompin Forest Explorer serves multiple user groups, each with tailored features." />
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <motion.div variants={staggerContainer} initial={false} whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: Heart, title: 'Children with Autism', desc: 'Structured activities with visual instructions, simple navigation, sensory-friendly design, and achievement badges make nature learning enjoyable and accessible.' },
               { icon: Users, title: 'Parents', desc: 'Guide your child through nature walks with confidence. Track their progress, review their observations, and support their learning journey at home.' },
@@ -198,8 +174,8 @@ export default function About() {
                   <div className="w-12 h-12 bg-forest/10 rounded-xl flex items-center justify-center mb-4">
                     <Icon className="w-6 h-6 text-forest" />
                   </div>
-                  <h3 className="font-bold text-forest-dark mb-2">{item.title}</h3>
-                  <p className="text-sm text-nature/70 leading-relaxed">{item.desc}</p>
+                  <h3 className="font-black text-forest-dark mb-2">{item.title}</h3>
+                  <p className="text-base text-muted leading-relaxed">{item.desc}</p>
                 </motion.div>
               )
             })}
@@ -210,7 +186,7 @@ export default function About() {
       <Section className="bg-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionTitle title="Educational Value" subtitle="Nature-based learning offers profound benefits for all children." />
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <motion.div variants={staggerContainer} initial={false} whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: Eye, title: 'Enhanced Observation Skills', desc: 'Guided activities encourage children to look closely at natural details, developing visual attention and discrimination.' },
               { icon: Brain, title: 'Cognitive Development', desc: 'Exploring nature stimulates curiosity, problem-solving, and scientific thinking as children observe patterns and cause-effect relationships.' },
@@ -225,8 +201,8 @@ export default function About() {
                   <div className="w-12 h-12 bg-nature/10 rounded-xl flex items-center justify-center mb-4">
                     <Icon className="w-6 h-6 text-nature" />
                   </div>
-                  <h3 className="font-bold text-forest-dark mb-2">{item.title}</h3>
-                  <p className="text-sm text-nature/70 leading-relaxed">{item.desc}</p>
+                  <h3 className="font-black text-forest-dark mb-2">{item.title}</h3>
+                  <p className="text-base text-muted leading-relaxed">{item.desc}</p>
                 </motion.div>
               )
             })}
@@ -237,7 +213,7 @@ export default function About() {
       <Section className="bg-cream py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionTitle title="Benefits for Children with Autism" subtitle="How Rompin Forest Explorer specifically supports children on the spectrum." />
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <motion.div variants={staggerContainer} initial={false} whileInView="visible" viewport={{ once: true }} className="grid sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {[
               'Reduced anxiety through predictable, structured activity flows',
               'Visual schedules that set clear expectations before each activity begins',
@@ -254,7 +230,7 @@ export default function About() {
                 <div className="mt-0.5 w-6 h-6 rounded-full bg-nature/10 flex items-center justify-center shrink-0">
                   <Check className="w-3.5 h-3.5 text-nature" />
                 </div>
-                <span className="text-sm text-nature/80 leading-relaxed">{item}</span>
+                <span className="text-base text-muted leading-relaxed">{item}</span>
               </motion.div>
             ))}
           </motion.div>
@@ -264,12 +240,12 @@ export default function About() {
       <Section className="bg-white py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionTitle title="Role of Facilitators and Parents" subtitle="The app is a tool — facilitators and parents bring it to life." />
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="space-y-6">
+          <motion.div variants={staggerContainer} initial={false} whileInView="visible" viewport={{ once: true }} className="space-y-6">
             <motion.div variants={fadeInUp} className="bg-cream rounded-2xl p-8 border border-cream-dark">
-              <h3 className="font-bold text-forest-dark text-lg mb-3 flex items-center gap-2">
+              <h3 className="font-black text-forest-dark text-lg mb-3 flex items-center gap-2">
                 <Hand className="w-5 h-5 text-nature" /> Facilitators
               </h3>
-              <p className="text-nature/80 leading-relaxed mb-4">
+              <p className="text-muted leading-relaxed mb-4">
                 Facilitators are the backbone of every Rompin Forest Explorer session. Whether they
                 are special education teachers, therapists, or trained nature guides, facilitators
                 use the app&apos;s dedicated dashboard to prepare activities, monitor student progress,
@@ -277,24 +253,24 @@ export default function About() {
                 empowers them to adapt activities on the fly, ensuring every child has a positive
                 experience regardless of their individual challenges.
               </p>
-              <p className="text-nature/80 leading-relaxed">
+              <p className="text-muted leading-relaxed">
                 The app also provides facilitators with pre-built activity templates, visual card
                 libraries, and observation review tools that reduce preparation time and allow them
                 to focus on what matters most — connecting with their students and the natural world.
               </p>
             </motion.div>
             <motion.div variants={fadeInUp} className="bg-cream rounded-2xl p-8 border border-cream-dark">
-              <h3 className="font-bold text-forest-dark text-lg mb-3 flex items-center gap-2">
+              <h3 className="font-black text-forest-dark text-lg mb-3 flex items-center gap-2">
                 <Heart className="w-5 h-5 text-nature" /> Parents
               </h3>
-              <p className="text-nature/80 leading-relaxed mb-4">
+              <p className="text-muted leading-relaxed mb-4">
                 Parents play a vital role in extending the benefits of Rompin Forest Explorer beyond
                 structured programmes. The app allows parents to guide their children through nature
                 walks using the same visual instructions and structured activities used in
                 professional settings. This consistency helps children feel comfortable and confident,
                 knowing what to expect during outdoor experiences.
               </p>
-              <p className="text-nature/80 leading-relaxed">
+              <p className="text-muted leading-relaxed">
                 Parents can also review their child&apos;s saved observations, photos, and badges,
                 creating meaningful opportunities to discuss what their child learned and discovered.
                 This shared experience strengthens family bonds and reinforces the child&apos;s connection
@@ -307,7 +283,7 @@ export default function About() {
 
       <Section className="bg-forest py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <motion.div variants={fadeInUp} initial={false} whileInView="visible" viewport={{ once: true }}>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-12 h-12 bg-nature-light/20 rounded-xl flex items-center justify-center">
                 <TreePine className="w-6 h-6 text-nature-light" />
@@ -347,15 +323,15 @@ export default function About() {
 
       <Section className="bg-white py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div variants={fadeInUp} initial="hidden" whileInView="visible" viewport={{ once: true }}>
-            <h2 className="text-3xl font-bold text-forest-dark mb-4">Ready to Explore?</h2>
-            <p className="text-lg text-nature/80 mb-8">
+          <motion.div variants={fadeInUp} initial={false} whileInView="visible" viewport={{ once: true }}>
+            <h2 className="text-3xl font-black text-forest-dark mb-4">Ready to Explore?</h2>
+            <p className="text-lg text-muted mb-8">
               Download Rompin Forest Explorer and discover a world of structured, inclusive outdoor learning.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Link
                 to="/download"
-                className="inline-flex items-center gap-2 bg-forest hover:bg-forest-dark text-white font-semibold px-8 py-3.5 rounded-full transition-colors"
+                className="inline-flex items-center gap-2 bg-forest hover:bg-forest-dark text-white font-semibold px-8 py-3.5 rounded-2xl transition-colors"
               >
                 <Download className="w-5 h-5" /> Download the App
               </Link>

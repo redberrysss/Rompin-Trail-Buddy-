@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Send, CheckCircle } from 'lucide-react'
+import { openEmail } from '../utils/openEmail'
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -33,6 +34,10 @@ export default function ContactForm() {
   const handleSubmit = (e) => {
     e.preventDefault()
     if (validate()) {
+      openEmail('info@rompinforestexplorer.com', formData.subject, [
+        formData.message,
+        `${formData.name} (${formData.email})`,
+      ])
       setSubmitted(true)
     }
   }
@@ -54,9 +59,9 @@ export default function ContactForm() {
         <div className="w-16 h-16 rounded-full bg-nature-light/20 flex items-center justify-center mx-auto mb-6">
           <CheckCircle className="w-8 h-8 text-forest-green" />
         </div>
-        <h3 className="text-2xl font-bold text-forest-green mb-3">Message Sent Successfully!</h3>
-        <p className="text-earth-brown/70 max-w-md mx-auto">
-          Thank you for reaching out. We have received your message and will respond within 2 business days.
+        <h3 className="text-2xl font-bold text-forest-green mb-3">One more step: press Send in your email app</h3>
+        <p className="text-muted max-w-md mx-auto">
+          Your message is ready in a new email. If no email opened, write to info@rompinforestexplorer.com.
         </p>
         <button
           onClick={() => {
@@ -65,7 +70,7 @@ export default function ContactForm() {
           }}
           className="mt-6 inline-flex items-center px-6 py-3 bg-forest-green text-white font-semibold rounded-full hover:bg-nature-green transition-colors duration-200"
         >
-          Send Another Message
+          Write Another Message
         </button>
       </motion.div>
     )
@@ -147,7 +152,7 @@ export default function ContactForm() {
         className="inline-flex items-center gap-2 px-8 py-3 bg-forest-green text-white font-semibold rounded-full hover:bg-nature-green transition-colors duration-200 shadow-sm hover:shadow-md"
       >
         <Send className="w-4 h-4" />
-        Send Message
+        Continue in Email
       </button>
     </form>
   )

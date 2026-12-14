@@ -4,7 +4,7 @@ import { Quote, Star } from 'lucide-react'
 export default function TestimonialCard({ name, role, text, rating = 5 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
@@ -12,7 +12,7 @@ export default function TestimonialCard({ name, role, text, rating = 5 }) {
     >
       <Quote className="w-8 h-8 text-nature-light/60 mb-4" />
 
-      <p className="text-earth-brown/80 leading-relaxed mb-6 italic">"{text}"</p>
+      <p className="text-muted leading-relaxed mb-6 italic">"{text}"</p>
 
       <div className="flex gap-1 mb-4">
         {Array.from({ length: 5 }).map((_, i) => (
@@ -27,7 +27,7 @@ export default function TestimonialCard({ name, role, text, rating = 5 }) {
 
       <div>
         <p className="font-semibold text-forest-green">{name}</p>
-        {role && <p className="text-sm text-earth-brown/60">{role}</p>}
+        {role && <p className="text-sm text-muted">{role}</p>}
       </div>
     </motion.div>
   )

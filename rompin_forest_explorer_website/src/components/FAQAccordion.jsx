@@ -41,7 +41,7 @@ export default function FAQAccordion({ items = [] }) {
                 transition={{ duration: 0.3, ease: 'easeInOut' }}
                 className="overflow-hidden"
               >
-                <div className="px-5 pb-5 text-earth-brown/70 leading-relaxed border-t border-nature-light/20 pt-4">
+                <div className="px-5 pb-5 text-muted leading-relaxed border-t border-nature-light/20 pt-4">
                   {item.answer}
                 </div>
               </motion.div>

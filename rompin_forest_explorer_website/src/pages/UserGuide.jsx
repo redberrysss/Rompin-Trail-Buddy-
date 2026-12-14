@@ -159,7 +159,7 @@ const containerVariants = {
 }
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 }
 
@@ -177,7 +177,7 @@ export default function UserGuide() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             variants={containerVariants}
-            initial="hidden"
+            initial={false}
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
             className="space-y-8"
@@ -201,7 +201,7 @@ export default function UserGuide() {
                         <span className="flex-shrink-0 w-8 h-8 rounded-full bg-forest-green text-white text-sm font-bold flex items-center justify-center">
                           {index + 1}
                         </span>
-                        <h3 className="text-xl lg:text-2xl font-bold text-forest-green">
+                        <h3 className="text-xl lg:text-2xl font-black text-forest-dark">
                           {section.title}
                         </h3>
                       </div>
@@ -209,7 +209,7 @@ export default function UserGuide() {
                         {section.steps.map((step, stepIdx) => (
                           <li
                             key={stepIdx}
-                            className="flex gap-3 text-earth-brown/80 leading-relaxed"
+                            className="flex gap-3 text-muted leading-relaxed"
                           >
                             <ChevronRight className="w-4 h-4 mt-1.5 flex-shrink-0 text-nature" />
                             <span>{step}</span>
@@ -228,7 +228,7 @@ export default function UserGuide() {
       <section className="py-16 lg:py-20 bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
@@ -237,17 +237,16 @@ export default function UserGuide() {
             <div className="w-14 h-14 rounded-full bg-nature-light/20 flex items-center justify-center mx-auto mb-5">
               <HelpCircle className="w-7 h-7 text-forest-green" />
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-forest-green mb-4">
+            <h2 className="text-3xl sm:text-4xl font-black text-forest-dark mb-4">
               Troubleshooting Login Issues
             </h2>
-            <div className="w-20 h-1 bg-nature-green mx-auto rounded-full" />
           </motion.div>
 
           <div className="space-y-4">
             {troubleshootingFaqs.map((faq, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
+                initial={false}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.05, duration: 0.4 }}
@@ -262,7 +261,7 @@ export default function UserGuide() {
                     {faq.question}
                   </span>
                   <ChevronDown
-                    className={`w-5 h-5 text-earth-brown/60 flex-shrink-0 transition-transform duration-200 ${
+                    className={`w-5 h-5 text-muted flex-shrink-0 transition-transform duration-200 ${
                       openFaq === index ? 'rotate-180' : ''
                     }`}
                   />
@@ -272,7 +271,7 @@ export default function UserGuide() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     transition={{ duration: 0.3 }}
-                    className="px-6 pb-5 text-earth-brown/80 leading-relaxed"
+                    className="px-6 pb-5 text-muted leading-relaxed"
                   >
                     {faq.answer}
                   </motion.div>
@@ -282,12 +281,12 @@ export default function UserGuide() {
           </div>
 
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={false}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             className="mt-10 text-center"
           >
-            <p className="text-earth-brown/70 mb-4">
+            <p className="text-muted mb-4">
               Still having trouble? Our support team is here to help.
             </p>
             <Link

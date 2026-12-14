@@ -28,29 +28,29 @@ export default function Navbar() {
     <nav
       className={`sticky top-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'bg-cream/95 backdrop-blur-sm shadow-md'
-          : 'bg-cream shadow-sm'
+          ? 'bg-white shadow-[0_4px_20px_rgba(15,70,48,0.1)]'
+          : 'bg-white'
       }`}
       role="navigation"
       aria-label="Main navigation"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 lg:h-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 xl:px-8">
+        <div className="flex items-center justify-between h-16 xl:h-20">
           <Link
             to="/"
-            className="flex items-center gap-2 text-forest-green font-bold text-xl lg:text-2xl"
+            className="flex items-center gap-2 text-forest-dark font-black text-lg xl:text-xl"
             aria-label="Rompin Forest Explorer - Home"
           >
-            <Leaf className="w-7 h-7 lg:w-8 lg:h-8" />
+            <Leaf className="w-7 h-7 xl:w-8 xl:h-8" />
             <span>Rompin Forest Explorer</span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-1">
-            {navLinks.map((link) => (
+          <div className="hidden xl:flex items-center gap-1">
+            {navLinks.filter((link) => link.path !== '/download').map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`relative px-4 py-2 text-sm font-medium transition-colors duration-200 rounded-md ${
+                className={`relative px-3 py-2 text-[0.95rem] font-bold whitespace-nowrap transition-colors duration-200 rounded-md ${
                   location.pathname === link.path
                     ? 'text-forest-green bg-nature-light/20'
                     : 'text-earth-brown hover:text-forest-green hover:bg-nature-light/10'
@@ -58,28 +58,21 @@ export default function Navbar() {
                 aria-current={location.pathname === link.path ? 'page' : undefined}
               >
                 {link.name}
-                {location.pathname === link.path && (
-                  <motion.span
-                    layoutId="nav-underline"
-                    className="absolute bottom-0 left-2 right-2 h-0.5 bg-forest-green rounded-full"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                  />
-                )}
               </Link>
             ))}
           </div>
 
-          <div className="hidden lg:flex items-center">
+          <div className="hidden xl:flex items-center">
             <Link
               to="/download"
-              className="inline-flex items-center px-6 py-2.5 bg-forest-green text-white font-semibold text-sm rounded-full hover:bg-nature-green transition-colors duration-200 shadow-sm hover:shadow-md"
+              className="inline-flex items-center px-6 py-2.5 bg-forest-green text-white font-semibold text-sm rounded-2xl hover:bg-forest-dark transition-colors duration-200 shadow-sm hover:shadow-md"
             >
               Download App
             </Link>
           </div>
 
           <button
-            className="lg:hidden p-2 rounded-md text-earth-brown hover:text-forest-green hover:bg-nature-light/10 transition-colors"
+            className="xl:hidden p-2 rounded-md text-earth-brown hover:text-forest-green hover:bg-nature-light/10 transition-colors"
             onClick={() => setIsOpen(!isOpen)}
             aria-label={isOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={isOpen}
@@ -98,7 +91,7 @@ export default function Navbar() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="lg:hidden overflow-hidden bg-cream border-t border-nature-light/30"
+            className="xl:hidden overflow-hidden bg-white border-t border-nature-light/30"
             role="menu"
           >
             <div className="px-4 py-4 space-y-1">
@@ -120,7 +113,7 @@ export default function Navbar() {
               <div className="pt-3">
                 <Link
                   to="/download"
-                  className="block text-center px-6 py-3 bg-forest-green text-white font-semibold rounded-full hover:bg-nature-green transition-colors duration-200"
+                  className="block text-center px-6 py-3 bg-forest-green text-white font-semibold rounded-2xl hover:bg-forest-dark transition-colors duration-200"
                   role="menuitem"
                 >
                   Download App

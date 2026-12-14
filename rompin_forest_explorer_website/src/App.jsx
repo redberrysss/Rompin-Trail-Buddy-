@@ -1,25 +1,30 @@
+import { lazy, Suspense } from 'react'
+import { MotionConfig } from 'framer-motion'
 import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
 import BackToTopButton from './components/BackToTopButton'
 import Home from './pages/Home'
-import About from './pages/About'
-import Features from './pages/Features'
-import Activities from './pages/Activities'
-import Download from './pages/Download'
-import UserGuide from './pages/UserGuide'
-import Support from './pages/Support'
-import Privacy from './pages/Privacy'
-import Terms from './pages/Terms'
-import Contact from './pages/Contact'
+
+const About = lazy(() => import('./pages/About'))
+const Features = lazy(() => import('./pages/Features'))
+const Activities = lazy(() => import('./pages/Activities'))
+const Download = lazy(() => import('./pages/Download'))
+const UserGuide = lazy(() => import('./pages/UserGuide'))
+const Support = lazy(() => import('./pages/Support'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
+const Contact = lazy(() => import('./pages/Contact'))
 
 export default function App() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#fdf8f0]">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen flex flex-col bg-cream">
       <ScrollToTop />
       <Navbar />
       <main className="flex-1">
+        <Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
@@ -32,9 +37,11 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/contact" element={<Contact />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
       <BackToTopButton />
     </div>
+    </MotionConfig>
   )
 }

@@ -111,7 +111,7 @@ const containerVariants = {
 }
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } },
 }
 
@@ -129,13 +129,13 @@ export default function Support() {
       <section className="py-16 lg:py-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
             className="max-w-3xl mx-auto text-center mb-16"
           >
-            <p className="text-earth-brown/80 text-lg leading-relaxed">
+            <p className="text-muted text-lg leading-relaxed">
               We are here to help you get the most out of Rompin Forest Explorer. 
               Browse our troubleshooting guides below or reach out to our support team 
               for personalized assistance with any issue you may encounter.
@@ -144,20 +144,19 @@ export default function Support() {
 
           <div className="mb-20">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="text-center mb-12"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-forest-green mb-4">
+              <h2 className="text-3xl sm:text-4xl font-black text-forest-dark mb-4">
                 Common Troubleshooting Topics
               </h2>
-              <div className="w-20 h-1 bg-nature-green mx-auto rounded-full" />
             </motion.div>
 
             <motion.div
               variants={containerVariants}
-              initial="hidden"
+              initial={false}
               whileInView="visible"
               viewport={{ once: true, margin: '-50px' }}
               className="space-y-6"
@@ -179,11 +178,11 @@ export default function Support() {
                       <div className="w-12 h-12 rounded-full bg-nature-light/20 flex items-center justify-center flex-shrink-0">
                         <TopicIcon className="w-6 h-6 text-forest-green" />
                       </div>
-                      <h3 className="text-lg lg:text-xl font-bold text-forest-green flex-1">
+                      <h3 className="text-lg lg:text-xl font-black text-forest-dark flex-1">
                         {topic.title}
                       </h3>
                       <ChevronDown
-                        className={`w-5 h-5 text-earth-brown/60 flex-shrink-0 transition-transform duration-200 ${
+                        className={`w-5 h-5 text-muted flex-shrink-0 transition-transform duration-200 ${
                           isExpanded ? 'rotate-180' : ''
                         }`}
                       />
@@ -202,7 +201,7 @@ export default function Support() {
                                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-sunset" />
                                 {item.q}
                               </h4>
-                              <p className="text-earth-brown/80 leading-relaxed pl-6">
+                              <p className="text-muted leading-relaxed pl-6">
                                 {item.a}
                               </p>
                             </div>
@@ -218,23 +217,22 @@ export default function Support() {
 
           <div className="mb-20">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="text-center mb-10"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-forest-green mb-4">
+              <h2 className="text-3xl sm:text-4xl font-black text-forest-dark mb-4">
                 Contact Support
               </h2>
-              <div className="w-20 h-1 bg-nature-green mx-auto rounded-full mb-6" />
-              <p className="text-earth-brown/70 max-w-2xl mx-auto">
+              <p className="text-muted max-w-2xl mx-auto">
                 Can not find what you are looking for? Fill out the form below and our support 
                 team will get back to you within 2 business days.
               </p>
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="max-w-2xl mx-auto"
@@ -247,20 +245,19 @@ export default function Support() {
 
           <div className="mb-20">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="text-center mb-10"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-forest-green mb-4">
+              <h2 className="text-3xl sm:text-4xl font-black text-forest-dark mb-4">
                 Contact Information
               </h2>
-              <div className="w-20 h-1 bg-nature-green mx-auto rounded-full" />
             </motion.div>
 
             <motion.div
               variants={containerVariants}
-              initial="hidden"
+              initial={false}
               whileInView="visible"
               viewport={{ once: true, margin: '-50px' }}
               className="grid grid-cols-1 md:grid-cols-3 gap-6"
@@ -295,9 +292,9 @@ export default function Support() {
                     <div className="w-12 h-12 rounded-full bg-nature-light/20 flex items-center justify-center mx-auto mb-4">
                       <ContactIcon className="w-6 h-6 text-forest-green" />
                     </div>
-                    <h3 className="text-lg font-bold text-forest-green mb-1">{contact.title}</h3>
+                    <h3 className="text-lg font-black text-forest-dark mb-1">{contact.title}</h3>
                     <p className="text-earth-brown font-medium mb-1">{contact.detail}</p>
-                    <p className="text-earth-brown/60 text-sm">{contact.sub}</p>
+                    <p className="text-muted text-sm">{contact.sub}</p>
                   </motion.div>
                 )
               })}
@@ -306,22 +303,21 @@ export default function Support() {
 
           <div>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="text-center mb-10"
             >
-              <h2 className="text-3xl sm:text-4xl font-bold text-forest-green mb-4">
+              <h2 className="text-3xl sm:text-4xl font-black text-forest-dark mb-4">
                 Frequently Asked Questions
               </h2>
-              <div className="w-20 h-1 bg-nature-green mx-auto rounded-full" />
             </motion.div>
 
             <div className="max-w-3xl mx-auto space-y-4">
               {supportFaqs.map((faq, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={false}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.05, duration: 0.4 }}
@@ -336,7 +332,7 @@ export default function Support() {
                       {faq.question}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-earth-brown/60 flex-shrink-0 transition-transform duration-200 ${
+                      className={`w-5 h-5 text-muted flex-shrink-0 transition-transform duration-200 ${
                         expandedFaq === index ? 'rotate-180' : ''
                       }`}
                     />
@@ -346,7 +342,7 @@ export default function Support() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       transition={{ duration: 0.3 }}
-                      className="px-6 pb-5 text-earth-brown/80 leading-relaxed"
+                      className="px-6 pb-5 text-muted leading-relaxed"
                     >
                       {faq.answer}
                     </motion.div>

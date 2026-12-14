@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Send, CheckCircle } from 'lucide-react'
+import { openEmail } from '../utils/openEmail'
 
 const initialForm = {
   fullName: '',
@@ -42,6 +43,11 @@ export default function SupportForm() {
       setErrors(errs)
       return
     }
+    openEmail('support@rompinforestexplorer.com', `App report: ${form.issueCategory}`, [
+      form.description,
+      `Role: ${form.userRole}\nDevice: ${form.deviceModel}\nAndroid: ${form.androidVersion}`,
+      `${form.fullName} (${form.email})`,
+    ])
     setSubmitted(true)
   }
 
@@ -54,9 +60,9 @@ export default function SupportForm() {
     return (
       <div className="bg-white rounded-2xl p-8 lg:p-12 shadow-md text-center">
         <CheckCircle className="w-16 h-16 text-nature-green mx-auto mb-4" />
-        <h3 className="text-2xl font-bold text-forest-green mb-2">Report Submitted!</h3>
-        <p className="text-earth-brown/70">
-          Thank you for your report. Our team will investigate and get back to you shortly.
+        <h3 className="text-2xl font-bold text-forest-green mb-2">One more step: press Send in your email app</h3>
+        <p className="text-muted">
+          Your report is ready in a new email. If no email opened, write to support@rompinforestexplorer.com.
         </p>
       </div>
     )
@@ -223,7 +229,7 @@ export default function SupportForm() {
         className="inline-flex items-center gap-2 px-8 py-3 bg-forest-green text-white font-semibold rounded-full hover:bg-nature-green transition-colors duration-200 shadow-sm hover:shadow-md"
       >
         <Send className="w-4 h-4" />
-        Submit Report
+        Continue in Email
       </button>
     </form>
   )

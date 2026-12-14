@@ -8,11 +8,10 @@ export default function SectionTitle({ title, subtitle, light = false }) {
       >
         {title}
       </h2>
-      <div className="w-20 h-1 bg-nature-green mx-auto rounded-full mb-6" />
       {subtitle && (
         <p
           className={`text-lg sm:text-xl leading-relaxed ${
-            light ? 'text-white/80' : 'text-earth-brown/80'
+            light ? 'text-white/80' : 'text-muted'
           }`}
         >
           {subtitle}

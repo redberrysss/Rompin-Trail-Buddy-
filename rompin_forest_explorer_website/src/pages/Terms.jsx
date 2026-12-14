@@ -100,7 +100,7 @@ const containerVariants = {
 }
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
 }
 
@@ -120,14 +120,14 @@ export default function Terms() {
             transition={{ duration: 0.5 }}
             className="text-center mb-12"
           >
-            <p className="text-earth-brown/60 text-sm">
+            <p className="text-muted text-sm">
               Last updated: January 2026
             </p>
           </motion.div>
 
           <motion.div
             variants={containerVariants}
-            initial="hidden"
+            initial={false}
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
             className="space-y-6"
@@ -144,12 +144,12 @@ export default function Terms() {
                     <div className="w-10 h-10 rounded-full bg-nature-light/20 flex items-center justify-center flex-shrink-0 mt-0.5">
                       <Icon className="w-5 h-5 text-forest-green" />
                     </div>
-                    <h3 className="text-xl lg:text-2xl font-bold text-forest-green">
+                    <h3 className="text-xl lg:text-2xl font-black text-forest-dark">
                       {section.title}
                     </h3>
                   </div>
                   <div className="pl-0 sm:pl-14">
-                    <p className="text-earth-brown/80 leading-relaxed whitespace-pre-line">
+                    <p className="text-muted leading-relaxed whitespace-pre-line">
                       {section.content}
                     </p>
                   </div>
@@ -159,12 +159,12 @@ export default function Terms() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={false}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             className="mt-12 bg-sunset/10 border border-sunset/30 rounded-xl p-6 text-center"
           >
-            <p className="text-earth-brown/70 text-sm leading-relaxed">
+            <p className="text-muted text-sm leading-relaxed">
               <strong className="text-earth-brown">Disclaimer:</strong> These Terms of Use are a template 
               and should be reviewed by a qualified legal professional before production use.
             </p>

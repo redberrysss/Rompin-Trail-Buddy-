@@ -32,7 +32,7 @@ export default function HeroSection({
           <div className="space-y-8">
             <motion.h1
               variants={fadeUp}
-              initial="hidden"
+              initial={false}
               animate="visible"
               custom={0}
               className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight"
@@ -42,7 +42,7 @@ export default function HeroSection({
 
             <motion.p
               variants={fadeUp}
-              initial="hidden"
+              initial={false}
               animate="visible"
               custom={1}
               className="text-lg sm:text-xl text-white/85 max-w-xl leading-relaxed"
@@ -52,7 +52,7 @@ export default function HeroSection({
 
             <motion.div
               variants={fadeUp}
-              initial="hidden"
+              initial={false}
               animate="visible"
               custom={2}
               className="flex flex-col sm:flex-row gap-4"
@@ -75,7 +75,7 @@ export default function HeroSection({
           {showPhoneMockup && (
             <motion.div
               variants={fadeUp}
-              initial="hidden"
+              initial={false}
               animate="visible"
               custom={3}
               className="flex justify-center lg:justify-end"

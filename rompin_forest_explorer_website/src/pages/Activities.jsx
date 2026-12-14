@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -31,38 +32,13 @@ const iconMap = {
 }
 
 const fadeInUp = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
 }
 
 const staggerContainer = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.12 } },
-}
-
-function PageHeader({ title, subtitle }) {
-  return (
-    <section className="bg-gradient-to-br from-forest-dark via-forest to-forest-light py-20 md:py-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-4xl md:text-5xl font-bold text-white mb-4"
-        >
-          {title}
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="text-lg text-white/80 max-w-2xl mx-auto"
-        >
-          {subtitle}
-        </motion.p>
-      </div>
-    </section>
-  )
 }
 
 function ActivityCard({ activity, isOpen, onToggle }) {
@@ -81,11 +57,11 @@ function ActivityCard({ activity, isOpen, onToggle }) {
           <Icon className="w-7 h-7 text-nature" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-forest-dark text-lg mb-0.5">
+          <h3 className="font-black text-forest-dark text-lg mb-0.5">
             {activity.title}
           </h3>
-          <p className="text-sm text-nature/50 italic">{activity.malayName}</p>
-          <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-nature/60">
+          <p className="text-sm text-muted italic">{activity.malayName}</p>
+          <div className="flex flex-wrap items-center gap-4 mt-2 text-xs text-muted">
             <span className="flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> {activity.duration}
             </span>
@@ -95,7 +71,7 @@ function ActivityCard({ activity, isOpen, onToggle }) {
           </div>
         </div>
         <ChevronDown
-          className={`w-5 h-5 text-nature/50 shrink-0 transition-transform duration-200 ${
+          className={`w-5 h-5 text-muted shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
@@ -111,7 +87,7 @@ function ActivityCard({ activity, isOpen, onToggle }) {
             className="overflow-hidden"
           >
             <div className="px-6 md:px-8 pb-8 border-t border-cream-dark pt-6">
-              <p className="text-nature/80 leading-relaxed mb-6">
+              <p className="text-muted leading-relaxed mb-6">
                 <strong className="text-forest-dark">Objective:</strong> {activity.objective}
               </p>
 
@@ -122,7 +98,7 @@ function ActivityCard({ activity, isOpen, onToggle }) {
                   </h4>
                   <ol className="space-y-2">
                     {activity.steps.map((step, i) => (
-                      <li key={i} className="flex items-start gap-3 text-sm text-nature/70">
+                      <li key={i} className="flex items-start gap-3 text-sm text-muted">
                         <span className="w-5 h-5 rounded-full bg-nature/10 flex items-center justify-center shrink-0 text-xs font-semibold text-nature mt-0.5">
                           {i + 1}
                         </span>
@@ -141,9 +117,9 @@ function ActivityCard({ activity, isOpen, onToggle }) {
                       {activity.materials.map((mat, i) => (
                         <li
                           key={i}
-                          className="flex items-center gap-2 text-sm text-nature/70"
+                          className="flex items-center gap-2 text-sm text-muted"
                         >
-                          <CheckCircle className="w-3.5 h-3.5 text-nature/40 shrink-0" />
+                          <CheckCircle className="w-3.5 h-3.5 text-muted shrink-0" />
                           {mat}
                         </li>
                       ))}
@@ -158,7 +134,7 @@ function ActivityCard({ activity, isOpen, onToggle }) {
                       {activity.modifications.map((mod, i) => (
                         <li
                           key={i}
-                          className="flex items-start gap-2 text-sm text-nature/70"
+                          className="flex items-start gap-2 text-sm text-muted"
                         >
                           <Check className="w-3.5 h-3.5 text-nature shrink-0 mt-0.5" />
                           {mod}
@@ -189,15 +165,15 @@ export default function Activities() {
       <section className="bg-white py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
             className="bg-cream rounded-2xl p-8 border border-cream-dark mb-12"
           >
-            <h2 className="text-2xl font-bold text-forest-dark mb-4">
+            <h2 className="text-2xl font-black text-forest-dark mb-4">
               Structured Activities for Meaningful Learning
             </h2>
-            <div className="space-y-4 text-nature/80 leading-relaxed">
+            <div className="space-y-4 text-muted leading-relaxed">
               <p>
                 Each activity in Rompin Forest Explorer has been carefully designed to provide structure,
                 predictability, and sensory consideration for children with autism. Activities are broken
@@ -219,7 +195,7 @@ export default function Activities() {
 
           <motion.div
             variants={staggerContainer}
-            initial="hidden"
+            initial={false}
             whileInView="visible"
             viewport={{ once: true }}
             className="space-y-4"
@@ -239,10 +215,10 @@ export default function Activities() {
       <section className="bg-cream py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <h2 className="text-3xl font-bold text-forest-dark mb-4">
+            <h2 className="text-3xl font-black text-forest-dark mb-4">
               All Activities Include
             </h2>
-            <p className="text-nature/80">
+            <p className="text-muted">
               Every activity comes with the same level of care and detail to ensure successful outcomes.
             </p>
           </div>
@@ -257,7 +233,7 @@ export default function Activities() {
               return (
                 <motion.div
                   key={item.title}
-                  initial="hidden"
+                  initial={false}
                   whileInView="visible"
                   viewport={{ once: true }}
                   variants={fadeInUp}
@@ -267,7 +243,7 @@ export default function Activities() {
                     <Icon className="w-5 h-5 text-nature" />
                   </div>
                   <h4 className="font-semibold text-forest-dark mb-1 text-sm">{item.title}</h4>
-                  <p className="text-xs text-nature/60 leading-relaxed">{item.desc}</p>
+                  <p className="text-xs text-muted leading-relaxed">{item.desc}</p>
                 </motion.div>
               )
             })}
@@ -277,17 +253,17 @@ export default function Activities() {
 
       <section className="bg-forest py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp}>
+          <motion.div initial={false} whileInView="visible" viewport={{ once: true }} variants={fadeInUp}>
             <h2 className="text-3xl font-bold text-white mb-4">
               Ready to Start Exploring?
             </h2>
-            <p className="text-lg text-white/70 mb-8">
+            <p className="text-lg text-white/85 mb-8">
               Download the app and access all activities with guided instructions and visual support.
             </p>
             <a
               href="/downloads/rompin-forest-explorer.apk"
               download
-              className="inline-flex items-center gap-2 bg-nature-light hover:bg-nature text-forest-dark font-semibold px-10 py-4 rounded-full transition-colors shadow-lg text-lg"
+              className="inline-flex items-center gap-2 bg-nature-light hover:bg-white text-forest-dark font-semibold px-10 py-4 rounded-2xl transition-colors shadow-lg text-lg"
             >
               <Download className="w-5 h-5" /> Download APK
             </a>

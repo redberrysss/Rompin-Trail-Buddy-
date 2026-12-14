@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -40,38 +41,13 @@ const iconMap = {
 }
 
 const fadeInUp = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
 }
 
 const staggerContainer = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.07 } },
-}
-
-function PageHeader({ title, subtitle }) {
-  return (
-    <section className="bg-gradient-to-br from-forest-dark via-forest to-forest-light py-20 md:py-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="text-4xl md:text-5xl font-bold text-white mb-4"
-        >
-          {title}
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="text-lg text-white/80 max-w-2xl mx-auto"
-        >
-          {subtitle}
-        </motion.p>
-      </div>
-    </section>
-  )
 }
 
 const categories = [
@@ -117,7 +93,7 @@ export default function Features() {
                 className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-colors ${
                   filter === cat.key
                     ? 'bg-forest text-white shadow-md'
-                    : 'bg-cream text-nature/70 hover:bg-cream-dark border border-cream-dark'
+                    : 'bg-cream text-muted hover:bg-cream-dark border border-cream-dark'
                 }`}
               >
                 {cat.label}
@@ -133,10 +109,10 @@ export default function Features() {
               transition={{ duration: 0.3 }}
               className="max-w-2xl mx-auto text-center mb-12"
             >
-              <h3 className="text-xl font-bold text-forest-dark mb-2">
+              <h3 className="text-xl font-black text-forest-dark mb-2">
                 {categoryDescriptions[filter].title}
               </h3>
-              <p className="text-nature/70 leading-relaxed">
+              <p className="text-muted leading-relaxed">
                 {categoryDescriptions[filter].desc}
               </p>
             </motion.div>
@@ -145,7 +121,7 @@ export default function Features() {
           <AnimatePresence mode="wait">
             <motion.div
               key={filter}
-              initial="hidden"
+              initial={false}
               animate="visible"
               exit="hidden"
               variants={staggerContainer}
@@ -162,13 +138,13 @@ export default function Features() {
                     <div className="w-12 h-12 bg-nature/10 rounded-xl flex items-center justify-center mb-4 group-hover:bg-nature/20 transition-colors">
                       <Icon className="w-6 h-6 text-nature" />
                     </div>
-                    <span className="inline-block text-xs font-medium text-nature/50 uppercase tracking-wider mb-2">
+                    <span className="inline-block text-xs font-medium text-muted uppercase tracking-wider mb-2">
                       {feature.category}
                     </span>
                     <h3 className="font-semibold text-forest-dark mb-2">
                       {feature.title}
                     </h3>
-                    <p className="text-sm text-nature/70 leading-relaxed">
+                    <p className="text-base text-muted leading-relaxed">
                       {feature.description}
                     </p>
                   </motion.div>
@@ -178,7 +154,7 @@ export default function Features() {
           </AnimatePresence>
 
           {filtered.length === 0 && (
-            <div className="text-center py-16 text-nature/50">
+            <div className="text-center py-16 text-muted">
               <Leaf className="w-12 h-12 mx-auto mb-4 opacity-40" />
               <p>No features found for this category.</p>
             </div>
@@ -189,10 +165,10 @@ export default function Features() {
       <section className="bg-cream py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-forest-dark mb-4">
+            <h2 className="text-3xl md:text-4xl font-black text-forest-dark mb-4">
               Every Feature, Thoughtfully Designed
             </h2>
-            <p className="text-lg text-nature/80">
+            <p className="text-lg text-muted">
               From the visual instructions that guide each step to the cloud storage that
               preserves every observation, Rompin Forest Explorer is built with purpose at every layer.
             </p>
@@ -219,7 +195,7 @@ export default function Features() {
               return (
                 <motion.div
                   key={item.title}
-                  initial="hidden"
+                  initial={false}
                   whileInView="visible"
                   viewport={{ once: true }}
                   variants={fadeInUp}
@@ -228,8 +204,8 @@ export default function Features() {
                   <div className="w-14 h-14 bg-forest/10 rounded-2xl flex items-center justify-center mx-auto mb-5">
                     <Icon className="w-7 h-7 text-forest" />
                   </div>
-                  <h3 className="font-bold text-forest-dark text-lg mb-2">{item.title}</h3>
-                  <p className="text-sm text-nature/70 leading-relaxed">{item.desc}</p>
+                  <h3 className="font-black text-forest-dark text-lg mb-2">{item.title}</h3>
+                  <p className="text-base text-muted leading-relaxed">{item.desc}</p>
                 </motion.div>
               )
             })}
@@ -239,15 +215,15 @@ export default function Features() {
 
       <section className="bg-forest py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp}>
+          <motion.div initial={false} whileInView="visible" viewport={{ once: true }} variants={fadeInUp}>
             <h2 className="text-3xl font-bold text-white mb-4">See All Features in Action</h2>
-            <p className="text-lg text-white/70 mb-8">
+            <p className="text-lg text-white/85 mb-8">
               Download the app today and experience every feature designed to make nature learning accessible.
             </p>
             <a
               href="/downloads/rompin-forest-explorer.apk"
               download
-              className="inline-flex items-center gap-2 bg-nature-light hover:bg-nature text-forest-dark font-semibold px-10 py-4 rounded-full transition-colors shadow-lg text-lg"
+              className="inline-flex items-center gap-2 bg-nature-light hover:bg-white text-forest-dark font-semibold px-10 py-4 rounded-2xl transition-colors shadow-lg text-lg"
             >
               <Leaf className="w-5 h-5" /> Download APK
             </a>

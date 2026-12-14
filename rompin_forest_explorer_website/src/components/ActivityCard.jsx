@@ -33,8 +33,8 @@ export default function ActivityCard({ activity }) {
             {malayName && (
               <p className="text-sm text-nature-green italic mb-3">{malayName}</p>
             )}
-            <p className="text-earth-brown/70 text-sm leading-relaxed mb-4">{objective}</p>
-            <div className="flex flex-wrap gap-4 text-sm text-earth-brown/60">
+            <p className="text-muted text-sm leading-relaxed mb-4">{objective}</p>
+            <div className="flex flex-wrap gap-4 text-sm text-muted">
               {duration && (
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4" />
@@ -72,7 +72,7 @@ export default function ActivityCard({ activity }) {
               {materials.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-forest-green mb-2">Materials Needed</h4>
-                  <ul className="list-disc list-inside text-sm text-earth-brown/70 space-y-1">
+                  <ul className="list-disc list-inside text-sm text-muted space-y-1">
                     {materials.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -83,7 +83,7 @@ export default function ActivityCard({ activity }) {
               {steps.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-forest-green mb-2">Steps</h4>
-                  <ol className="list-decimal list-inside text-sm text-earth-brown/70 space-y-1.5">
+                  <ol className="list-decimal list-inside text-sm text-muted space-y-1.5">
                     {steps.map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
@@ -94,7 +94,7 @@ export default function ActivityCard({ activity }) {
               {modifications.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-forest-green mb-2">Modifications</h4>
-                  <ul className="list-disc list-inside text-sm text-earth-brown/70 space-y-1">
+                  <ul className="list-disc list-inside text-sm text-muted space-y-1">
                     {modifications.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}

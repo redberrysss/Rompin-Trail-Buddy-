@@ -34,7 +34,7 @@ export default function FeatureCard({ title, description, icon = 'Leaf', index =
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-50px' }}
       transition={{ delay: index * 0.1, duration: 0.5 }}
@@ -45,7 +45,7 @@ export default function FeatureCard({ title, description, icon = 'Leaf', index =
         <IconComponent className="w-7 h-7 text-forest-green" />
       </div>
       <h3 className="text-xl font-bold text-forest-green mb-3">{title}</h3>
-      <p className="text-earth-brown/70 leading-relaxed">{description}</p>
+      <p className="text-muted leading-relaxed">{description}</p>
     </motion.div>
   )
 }
