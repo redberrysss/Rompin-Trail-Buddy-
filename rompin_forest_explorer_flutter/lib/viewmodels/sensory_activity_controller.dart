@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_storage/firebase_storage.dart';
+import '../services/calm_sound_service.dart';
 import '../services/managed_upload.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -167,6 +168,7 @@ class SensoryActivityController extends ChangeNotifier {
   }
 
   Future<void> toggleRecording() async {
+    unawaited(CalmSoundService.instance.stop());
     if (_audioOperation || isBusy || _disposed) return;
     if (isRecording) {
       await stopRecording();
@@ -233,6 +235,7 @@ class SensoryActivityController extends ChangeNotifier {
   }
 
   Future<void> playRecording() async {
+    unawaited(CalmSoundService.instance.stop());
     if (isBusy || isRecording || _audioOperation || _disposed) return;
     final file = localAudio['hearing'];
     final url = response.audioUrl;

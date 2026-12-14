@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../services/activity_data_service.dart';
 import '../models/student_activity_progress.dart';
 import '../models/student_discovery.dart';
+import '../services/calm_sound_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
+import 'calm/calm_sound_view.dart';
 import 'student/student_home_view.dart';
 import 'student/student_explore_view.dart';
 import 'student/student_activities_view.dart';
@@ -76,6 +80,8 @@ class _MainTabViewState extends State<MainTabView> {
   @override
   void dispose() {
     mainTabIndexNotifier.removeListener(_syncTabIndex);
+    // Logging out ends any calming sound.
+    scheduleMicrotask(CalmSoundService.instance.stop);
     super.dispose();
   }
 
@@ -201,88 +207,97 @@ class AppBottomNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1F0F4630),
-              blurRadius: 20,
-              offset: Offset(0, 4),
-            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!isFacilitator) ...[
+            const CalmSoundBar(),
+            const SizedBox(height: 6),
           ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final isSelected = currentIndex == index;
-              final item = items[index];
-              final selectedColor = isFacilitator
-                  ? AppTheme.forestGreen
-                  : AppTheme.darkGreen;
-              return Expanded(
-                child: Semantics(
-                  selected: isSelected,
-                  button: true,
-                  label: item.label,
-                  child: InkWell(
-                    onTap: () => onSelected(index),
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      constraints: const BoxConstraints(minHeight: 58),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 2,
-                        vertical: 5,
-                      ),
-                      decoration: isSelected
-                          ? BoxDecoration(
-                              color: const Color(0xFFDDF0E4),
-                              borderRadius: BorderRadius.circular(22),
-                            )
-                          : null,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            item.icon,
-                            size: 25,
-                            color: isSelected
-                                ? selectedColor
-                                : AppTheme.secondaryText,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1F0F4630),
+                  blurRadius: 20,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                children: List.generate(items.length, (index) {
+                  final isSelected = currentIndex == index;
+                  final item = items[index];
+                  final selectedColor = isFacilitator
+                      ? AppTheme.forestGreen
+                      : AppTheme.darkGreen;
+                  return Expanded(
+                    child: Semantics(
+                      selected: isSelected,
+                      button: true,
+                      label: item.label,
+                      child: InkWell(
+                        onTap: () => onSelected(index),
+                        borderRadius: BorderRadius.circular(16),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          constraints: const BoxConstraints(minHeight: 58),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 5,
                           ),
-                          const SizedBox(height: 3),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.1,
-                                fontWeight: isSelected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
+                          decoration: isSelected
+                              ? BoxDecoration(
+                                  color: const Color(0xFFDDF0E4),
+                                  borderRadius: BorderRadius.circular(22),
+                                )
+                              : null,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                item.icon,
+                                size: 25,
                                 color: isSelected
                                     ? selectedColor
                                     : AppTheme.secondaryText,
                               ),
-                            ),
+                              const SizedBox(height: 3),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.1,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? selectedColor
+                                        : AppTheme.secondaryText,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            }),
+                  );
+                }),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

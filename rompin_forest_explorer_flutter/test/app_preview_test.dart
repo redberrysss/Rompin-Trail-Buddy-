@@ -11,6 +11,7 @@ import 'package:rompin_forest_explorer/theme/app_theme.dart';
 import 'package:rompin_forest_explorer/viewmodels/auth_viewmodel.dart';
 import 'package:rompin_forest_explorer/views/auth/login_view.dart';
 import 'package:rompin_forest_explorer/views/auth/role_selection_view.dart';
+import 'package:rompin_forest_explorer/views/calm/calm_sound_view.dart';
 import 'package:rompin_forest_explorer/views/main_tab_view.dart';
 import 'package:rompin_forest_explorer/views/student/discovery_capture_screen.dart';
 
@@ -77,6 +78,7 @@ void main() {
     'discoveries': (tabs, 3, null),
     'profile': (tabs, 4, null),
     'capture': (() => const DiscoveryCaptureScreen(), 0, null),
+    'calm': (() => const CalmSoundView(), 0, null),
     'facilitator': (tabs, 0, 'fasilitator'),
     'facilitator_reports': (tabs, 3, 'fasilitator'),
   };
