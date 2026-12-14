@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Kamera digunakan untuk mengambil gambar penemuan dan aktiviti alam.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mikrofon digunakan untuk merakam bunyi alam semasa Aktiviti Sensori.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Galeri digunakan untuk memilih gambar bagi aktiviti dan karya alam.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

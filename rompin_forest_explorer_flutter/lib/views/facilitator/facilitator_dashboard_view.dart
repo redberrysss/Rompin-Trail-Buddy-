@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/forest_art.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../services/firestore_service.dart';
 import '../../services/activity_data_service.dart';
@@ -20,7 +21,8 @@ import 'facilitator_reports_view.dart';
 import 'facilitator_participant_detail_view.dart';
 
 class FacilitatorDashboardView extends StatefulWidget {
-  const FacilitatorDashboardView({super.key});
+  const FacilitatorDashboardView({super.key, this.loadData});
+  final Future<ActivityDataBundle> Function()? loadData;
 
   @override
   State<FacilitatorDashboardView> createState() =>
@@ -28,7 +30,7 @@ class FacilitatorDashboardView extends StatefulWidget {
 }
 
 class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
-  final FirestoreService _firestore = FirestoreService.instance;
+  late final FirestoreService _firestore = FirestoreService.instance;
 
   List<Participant> _participants = [];
   List<ActivitySession> _sessions = [];
@@ -37,26 +39,37 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
   List<TreasureRecord> _treasureRecords = [];
   List<ArtworkRecord> _artworks = [];
   bool _isLoading = true;
+  String? _loadError;
   String _userName = '';
   String? _groupCode;
-  String? _loadError;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _usersSubscription;
   Timer? _reloadTimer;
 
   @override
   void initState() {
     super.initState();
-    print('[FacilitatorDashboard] initState');
     _loadData();
-    _usersSubscription = FirebaseFirestore.instance
-        .collection('users')
-        .snapshots()
-        .listen((_) {
-          _reloadTimer?.cancel();
-          _reloadTimer = Timer(const Duration(milliseconds: 400), () {
-            if (mounted && !_isLoading) _loadData();
-          });
-        });
+    if (widget.loadData == null) {
+      _usersSubscription = FirebaseFirestore.instance
+          .collection('users')
+          .snapshots()
+          .listen(
+            (_) {
+              _reloadTimer?.cancel();
+              _reloadTimer = Timer(const Duration(milliseconds: 400), () {
+                if (mounted && !_isLoading) _loadData();
+              });
+            },
+            onError: (Object error) {
+              if (mounted) {
+                setState(
+                  () => _loadError =
+                      'Kemas kini langsung terhenti. Tarik untuk muat semula.',
+                );
+              }
+            },
+          );
+    }
   }
 
   @override
@@ -67,13 +80,16 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
   }
 
   Future<void> _loadData() async {
-    print('[FacilitatorDashboard] _loadData');
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
       final authVM = context.read<AuthViewModel>();
       final user = authVM.user;
-      if (user != null) {
+      if (user != null && widget.loadData == null) {
         final userDoc = await _firestore.getDoc('users', user.uid);
         if (userDoc.exists) {
           final data = userDoc.data();
@@ -81,7 +97,10 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
         }
       }
 
-      final bundle = await ActivityDataService.instance.loadForCurrentUser();
+      final bundle =
+          await (widget.loadData?.call() ??
+                  ActivityDataService.instance.loadForCurrentUser())
+              .timeout(const Duration(seconds: 15));
       _groupCode = bundle.groupCode;
       _participants = _parseDocuments(
         bundle.participants,
@@ -125,13 +144,8 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
 
       _addParticipantsReferencedByRecords();
       _loadError = null;
-
-      print(
-        '[FacilitatorDashboard] Loaded: ${_participants.length} participants, ${_sessions.length} sessions, ${_observations.length} observations',
-      );
     } catch (e) {
-      print('[FacilitatorDashboard] _loadData error: $e');
-      _loadError = e.toString();
+      _loadError = 'Data tidak dapat dimuatkan. Semak sambungan dan cuba lagi.';
     }
 
     if (mounted) {
@@ -293,57 +307,23 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
   }
 
   Widget _buildWelcomeHeader() {
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.paddingLarge),
-      decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.forestGreen.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
+    return ForestBanner(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.settings_outlined,
+          Text(
+            'Selamat datang, ${_userName.isNotEmpty ? _userName : 'Fasilitator'}',
+            style: const TextStyle(
               color: Colors.white,
-              size: 28,
+              fontSize: 26,
+              height: 1.15,
+              fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(width: AppTheme.paddingMedium),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Selamat datang, ${_userName.isNotEmpty ? _userName : 'Fasilitator'}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: AppTheme.fontSizeHeadline,
-                    fontWeight: AppTheme.weightBold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Panel kawalan kumpulan',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: AppTheme.fontSizeBody,
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 6),
+          const Text(
+            'Panel kawalan kumpulan',
+            style: TextStyle(color: Colors.white, fontSize: 16),
           ),
         ],
       ),
@@ -509,52 +489,115 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
   }
 
   Future<void> _showGroupDialog() async {
-    final controller = TextEditingController();
+    final codeInput = TextEditingController();
+    var busy = false;
+    String? error;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Urus Kumpulan'),
-        content: TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'Kod kumpulan'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final user = context.read<AuthViewModel>().user;
-              if (user == null) return;
-              final code = await GroupService.instance.createGroup(
-                facilitatorId: user.uid,
-                facilitatorName: _userName.isEmpty ? 'Fasilitator' : _userName,
-              );
-              if (!dialogContext.mounted) return;
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) {
+          Future<void> perform(bool create) async {
+            if (busy) return;
+            final user = this.context.read<AuthViewModel>().user;
+            if (user == null) {
+              updateDialog(() => error = 'Sila log masuk semula.');
+              return;
+            }
+            final entered = codeInput.text.trim();
+            if (!create && (entered.length < 6 || entered.contains('/'))) {
+              updateDialog(() => error = 'Masukkan kod kumpulan yang sah.');
+              return;
+            }
+            updateDialog(() {
+              busy = true;
+              error = null;
+            });
+            try {
+              String? code;
+              if (create) {
+                code = await GroupService.instance
+                    .createGroup(
+                      facilitatorId: user.uid,
+                      facilitatorName: _userName.isEmpty
+                          ? 'Fasilitator'
+                          : _userName,
+                    )
+                    .timeout(const Duration(seconds: 20));
+              } else {
+                await GroupService.instance
+                    .joinGroup(
+                      code: entered,
+                      userId: user.uid,
+                      userName: _userName.isEmpty ? 'Fasilitator' : _userName,
+                      role: 'facilitator',
+                    )
+                    .timeout(const Duration(seconds: 20));
+              }
+              if (!mounted || !dialogContext.mounted) return;
               Navigator.pop(dialogContext);
-              setState(() => _groupCode = code);
+              if (code != null) setState(() => _groupCode = code);
               await _loadData();
-            },
-            child: const Text('Cipta Baru'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final user = context.read<AuthViewModel>().user;
-              if (user == null || controller.text.trim().length < 6) return;
-              await GroupService.instance.joinGroup(
-                code: controller.text,
-                userId: user.uid,
-                userName: _userName.isEmpty ? 'Fasilitator' : _userName,
-                role: 'facilitator',
-              );
-              if (!dialogContext.mounted) return;
-              Navigator.pop(dialogContext);
-              await _loadData();
-            },
-            child: const Text('Sertai'),
-          ),
-        ],
+            } catch (_) {
+              if (dialogContext.mounted) {
+                updateDialog(
+                  () => error =
+                      'Kumpulan belum dapat disahkan. Semak kod dan sambungan, kemudian cuba lagi.',
+                );
+              }
+            } finally {
+              if (dialogContext.mounted) updateDialog(() => busy = false);
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('Urus Kumpulan'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: codeInput,
+                    enabled: !busy,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Kod kumpulan',
+                    ),
+                  ),
+                  if (busy)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: LinearProgressIndicator(),
+                    ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(color: AppTheme.error),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.pop(dialogContext),
+                child: const Text('Batal'),
+              ),
+              TextButton(
+                onPressed: busy ? null : () => perform(true),
+                child: const Text('Cipta Baru'),
+              ),
+              FilledButton(
+                onPressed: busy ? null : () => perform(false),
+                child: const Text('Sertai'),
+              ),
+            ],
+          );
+        },
       ),
     );
-    controller.dispose();
+    codeInput.dispose();
   }
 
   Widget _buildQuickActions() {
@@ -570,59 +613,63 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
           ),
         ),
         const SizedBox(height: AppTheme.paddingSmall),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickActionCard(
-                label: 'Tambah Pelajar',
-                icon: Icons.person_add_outlined,
-                color: AppTheme.forestGreen,
-                onTap: () {
-                  print('[FacilitatorDashboard] Navigate to Students');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const FacilitatorStudentsView(),
-                    ),
-                  );
-                },
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _QuickActionCard(
+                  label: 'Tambah Pelajar',
+                  icon: Icons.person_add_outlined,
+                  color: AppTheme.forestGreen,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            FacilitatorStudentsView(loadData: widget.loadData),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(width: AppTheme.paddingSmall),
-            Expanded(
-              child: _QuickActionCard(
-                label: 'Aktiviti',
-                icon: Icons.forest_outlined,
-                color: AppTheme.softBlue,
-                onTap: () {
-                  print('[FacilitatorDashboard] Navigate to Activities');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const FacilitatorActivitiesView(),
-                    ),
-                  );
-                },
+              const SizedBox(width: AppTheme.paddingSmall),
+              Expanded(
+                child: _QuickActionCard(
+                  label: 'Aktiviti',
+                  icon: Icons.forest_outlined,
+                  color: AppTheme.softBlue,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FacilitatorActivitiesView(
+                          loadData: widget.loadData,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-            const SizedBox(width: AppTheme.paddingSmall),
-            Expanded(
-              child: _QuickActionCard(
-                label: 'Laporan',
-                icon: Icons.assessment_outlined,
-                color: AppTheme.softOrange,
-                onTap: () {
-                  print('[FacilitatorDashboard] Navigate to Reports');
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const FacilitatorReportsView(),
-                    ),
-                  );
-                },
+              const SizedBox(width: AppTheme.paddingSmall),
+              Expanded(
+                child: _QuickActionCard(
+                  label: 'Laporan',
+                  icon: Icons.assessment_outlined,
+                  color: AppTheme.softOrange,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            FacilitatorReportsView(loadData: widget.loadData),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -632,8 +679,10 @@ class _FacilitatorDashboardViewState extends State<FacilitatorDashboardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          runSpacing: 8,
           children: [
             const Text(
               'Senarai Peserta',

@@ -10,11 +10,13 @@ import '../../models/artwork_record.dart';
 class FacilitatorParticipantDetailView extends StatefulWidget {
   const FacilitatorParticipantDetailView({
     super.key,
+    this.loadData,
     required this.participant,
   });
 
   final Map<String, dynamic> participant;
 
+  final Future<ActivityDataBundle> Function()? loadData;
   @override
   State<FacilitatorParticipantDetailView> createState() =>
       _FacilitatorParticipantDetailViewState();
@@ -29,25 +31,29 @@ class _FacilitatorParticipantDetailViewState
   List<TreasureRecord> _treasureRecords = [];
   List<ArtworkRecord> _artworkRecords = [];
   bool _isLoading = true;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
-    print(
-      '[FacilitatorParticipantDetail] initState: ${widget.participant['id']}',
-    );
     _participantName = widget.participant['name'] as String? ?? '';
     _loadData();
   }
 
   Future<void> _loadData() async {
-    print('[FacilitatorParticipantDetail] _loadData');
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     final participantId = widget.participant['id'] as String? ?? '';
 
     try {
-      final bundle = await ActivityDataService.instance.loadForCurrentUser();
+      final bundle =
+          await (widget.loadData?.call() ??
+                  ActivityDataService.instance.loadForCurrentUser())
+              .timeout(const Duration(seconds: 15));
       _sessions = bundle.sessions
           .where((doc) => doc.data()['participantId'] == participantId)
           .map((doc) => ActivitySession.fromMap(doc.data(), id: doc.id))
@@ -96,16 +102,8 @@ class _FacilitatorParticipantDetailViewState
           }
         }
       }
-
-      print(
-        '[FacilitatorParticipantDetail] Loaded: ${_sessions.length} sessions, '
-        '${_observations.length} observations, '
-        '${_sensoryRecords.length} sensory, '
-        '${_treasureRecords.length} treasure, '
-        '${_artworkRecords.length} artwork',
-      );
     } catch (e) {
-      print('[FacilitatorParticipantDetail] _loadData error: $e');
+      _loadError = 'Data tidak dapat dimuatkan. Semak sambungan dan cuba lagi.';
     }
 
     if (mounted) {
@@ -151,6 +149,8 @@ class _FacilitatorParticipantDetailViewState
             ? const Center(
                 child: CircularProgressIndicator(color: AppTheme.forestGreen),
               )
+            : _loadError != null
+            ? AppStatusPanel(message: _loadError!, onRetry: _loadData)
             : RefreshIndicator(
                 onRefresh: _loadData,
                 color: AppTheme.forestGreen,
@@ -490,6 +490,7 @@ class _FacilitatorParticipantDetailViewState
                       ),
                       child: Image.network(
                         image['url']!,
+                        cacheWidth: 600,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stack) {
                           return Container(

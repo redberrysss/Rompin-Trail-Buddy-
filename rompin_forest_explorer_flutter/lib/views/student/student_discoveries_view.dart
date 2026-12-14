@@ -8,10 +8,15 @@ import '../../services/activity_data_service.dart';
 import '../../theme/app_theme.dart';
 
 class StudentDiscoveriesView extends StatefulWidget {
-  const StudentDiscoveriesView({super.key, required this.participantID});
+  const StudentDiscoveriesView({
+    super.key,
+    required this.participantID,
+    this.loadDiscoveries,
+  });
 
   final String participantID;
 
+  final Future<StudentDiscoveryResult> Function()? loadDiscoveries;
   @override
   State<StudentDiscoveriesView> createState() => _StudentDiscoveriesViewState();
 }
@@ -31,14 +36,26 @@ class _StudentDiscoveriesViewState extends State<StudentDiscoveriesView> {
       'participantID=${widget.participantID}',
     );
     _fetchDiscoveries();
-    _subscription = FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.participantID)
-        .snapshots()
-        .skip(1)
-        .listen((_) {
-          if (mounted && !_isLoading) _fetchDiscoveries();
-        });
+    if (widget.loadDiscoveries == null) {
+      _subscription = FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.participantID)
+          .snapshots()
+          .skip(1)
+          .listen(
+            (_) {
+              if (mounted && !_isLoading) _fetchDiscoveries();
+            },
+            onError: (Object error) {
+              if (mounted) {
+                setState(
+                  () => _errorMessage =
+                      'Kemas kini langsung terhenti. Cuba muat semula.',
+                );
+              }
+            },
+          );
+    }
   }
 
   @override
@@ -77,9 +94,11 @@ class _StudentDiscoveriesViewState extends State<StudentDiscoveriesView> {
     );
 
     try {
-      final result = await ActivityDataService.instance.loadStudentDiscoveries(
-        participantId,
-      );
+      final result =
+          await (widget.loadDiscoveries?.call() ??
+              ActivityDataService.instance.loadStudentDiscoveries(
+                participantId,
+              ));
       if (!mounted || participantId != widget.participantID.trim()) return;
       setState(() {
         _discoveries = result.items;
@@ -375,6 +394,7 @@ class _StudentDiscoveriesViewState extends State<StudentDiscoveriesView> {
     }
     return Image.network(
       imageUrl,
+      cacheWidth: 800,
       width: double.infinity,
       fit: BoxFit.cover,
       loadingBuilder: (context, child, progress) {

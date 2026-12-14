@@ -152,6 +152,7 @@ class ActivityDataService {
       final role = AuthService.instance.roleFromData(document.data()) ?? '';
       return AuthService.instance.normalizeRole(role) == 'pelajar';
     }).toList();
+    final activeStudentIds = students.map((student) => student.id).toSet();
 
     debugPrint(
       '[FacilitatorData] User profiles: ${users.docs.length}; '
@@ -159,8 +160,8 @@ class ActivityDataService {
     );
 
     final results = await Future.wait(
-      users.docs.map((owner) async {
-        return Future.wait([
+      students.map((owner) async {
+        final snapshots = await Future.wait([
           _firestore.userCollection(owner.id, 'participants').get(),
           _firestore.userCollection(owner.id, 'activitySessions').get(),
           _firestore.userCollection(owner.id, 'observations').get(),
@@ -169,6 +170,7 @@ class ActivityDataService {
           _firestore.userCollection(owner.id, 'artworks').get(),
           _firestore.userCollection(owner.id, 'discoveries').get(),
         ]);
+        return MapEntry(owner.id, snapshots);
       }),
     );
 
@@ -194,18 +196,18 @@ class ActivityDataService {
     ) {
       final unique = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
       for (final owner in results) {
-        for (final document in owner[personalIndex].docs) {
+        for (final document in owner.value[personalIndex].docs) {
           final data = document.data();
-          final identity =
-              data['ownerId'] ?? data['userId'] ?? data['participantId'] ?? '';
+          final identity = _recordOwnerId(data, fallback: owner.key);
+          if (!activeStudentIds.contains(identity)) continue;
           unique['$identity:${document.id}'] = document;
         }
       }
       for (final index in legacyIndexes) {
         for (final document in legacy[index]) {
           final data = document.data();
-          final identity =
-              data['ownerId'] ?? data['userId'] ?? data['participantId'] ?? '';
+          final identity = _recordOwnerId(data);
+          if (!activeStudentIds.contains(identity)) continue;
           unique.putIfAbsent('$identity:${document.id}', () => document);
         }
       }
@@ -238,6 +240,20 @@ class ActivityDataService {
       artworks: artworks,
       discoveries: discoveries,
     );
+  }
+
+  String _recordOwnerId(Map<String, dynamic> data, {String fallback = ''}) {
+    for (final field in const [
+      'participantId',
+      'studentId',
+      'ownerId',
+      'userId',
+      'uid',
+    ]) {
+      final value = data[field]?.toString().trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return fallback;
   }
 
   Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>>
@@ -437,6 +453,7 @@ class ActivityDataService {
           final data = document.data();
           debugPrint('[Discoveries] Document $path/${document.id}: $data');
           try {
+            final documentType = _discoveryType(data, source.type);
             final documentParticipantId = _firstString(data, const [
               'participantId',
               'studentId',
@@ -453,7 +470,7 @@ class ActivityDataService {
               continue;
             }
 
-            final imageValue = _imageValue(data, source.type);
+            final imageValue = _imageValue(data, documentType);
             final imageUrl = await _storage.resolveImageUrl(imageValue);
             if (imageValue.isEmpty) {
               debugPrint(
@@ -469,9 +486,9 @@ class ActivityDataService {
               StudentDiscovery(
                 id: document.id,
                 participantId: documentParticipantId,
-                title: _title(data, source.type),
-                subtitle: _subtitle(data, source.type),
-                type: source.type,
+                title: _title(data, documentType),
+                subtitle: _subtitle(data, documentType),
+                type: documentType,
                 createdAt: _parseDateTime(
                   data['createdAt'] ?? data['uploadedAt'] ?? data['timestamp'],
                 ),
@@ -533,6 +550,34 @@ class ActivityDataService {
       }
     }
     return '';
+  }
+
+  static StudentDiscoveryType _discoveryType(
+    Map<String, dynamic> data,
+    StudentDiscoveryType fallback,
+  ) {
+    final explicit = _firstString(data, const [
+      'discoveryType',
+      'recordType',
+      'type',
+    ]).toLowerCase();
+    if (explicit.contains('art')) return StudentDiscoveryType.artwork;
+    if (explicit.contains('sensor')) return StudentDiscoveryType.sensory;
+    if (explicit.contains('treasure')) return StudentDiscoveryType.treasure;
+    if (explicit.contains('observ')) return StudentDiscoveryType.observation;
+
+    final activityNumber = (data['activityNumber'] as num?)?.toInt();
+    if (activityNumber == 1) return StudentDiscoveryType.observation;
+    if (activityNumber == 2) return StudentDiscoveryType.sensory;
+    if (activityNumber == 3) return StudentDiscoveryType.treasure;
+    if (activityNumber == 4) return StudentDiscoveryType.artwork;
+
+    final activityId = _firstString(data, const ['activityId']).toLowerCase();
+    if (activityId.contains('sensory')) return StudentDiscoveryType.sensory;
+    if (activityId.contains('treasure')) return StudentDiscoveryType.treasure;
+    if (activityId.contains('art')) return StudentDiscoveryType.artwork;
+    if (activityId.contains('walk')) return StudentDiscoveryType.observation;
+    return fallback;
   }
 
   static String _imageValue(

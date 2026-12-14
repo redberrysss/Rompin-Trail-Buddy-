@@ -86,6 +86,14 @@ service cloud.firestore {
       }
     }
 
+    // Lets a signed-in user find their own group membership across all groups
+    // (collectionGroup('members').where('userId', isEqualTo: auth.uid)).
+    // It never exposes another person's membership. Needs the members.userId
+    // collection-group index in firestore.indexes.json.
+    match /{path=**}/members/{memberId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
     // Read-only compatibility for records written by older Flutter builds.
     // Each query must include where('participantId', isEqualTo: auth.uid),
     // so users can never list another participant's legacy discoveries.

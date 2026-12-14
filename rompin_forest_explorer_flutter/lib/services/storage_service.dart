@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:mime/mime.dart';
+import 'managed_upload.dart';
 
 class StorageService {
   static final StorageService instance = StorageService._();
@@ -10,8 +12,19 @@ class StorageService {
 
   Future<String> uploadFile(String path, File file) async {
     final ref = _storage.ref().child(path);
-    await ref.putFile(file);
-    return await ref.getDownloadURL();
+    final bytes = await file.readAsBytes();
+    final contentType = lookupMimeType(file.path, headerBytes: bytes);
+    if (bytes.isEmpty ||
+        bytes.length >= 10 * 1024 * 1024 ||
+        contentType == null ||
+        !contentType.startsWith('image/')) {
+      throw StateError('Gambar tidak sah atau terlalu besar.');
+    }
+    return ManagedUpload.send(
+      ref,
+      bytes: bytes,
+      metadata: SettableMetadata(contentType: contentType),
+    );
   }
 
   Future<void> deleteFile(String path) async {

@@ -4,7 +4,8 @@ import '../../services/activity_data_service.dart';
 import '../../models/activity_session.dart';
 
 class FacilitatorActivitiesView extends StatefulWidget {
-  const FacilitatorActivitiesView({super.key});
+  const FacilitatorActivitiesView({super.key, this.loadData});
+  final Future<ActivityDataBundle> Function()? loadData;
 
   @override
   State<FacilitatorActivitiesView> createState() =>
@@ -14,6 +15,7 @@ class FacilitatorActivitiesView extends StatefulWidget {
 class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
   List<ActivitySession> _sessions = [];
   bool _isLoading = true;
+  String? _loadError;
 
   static const List<Map<String, dynamic>> _activities = [
     {
@@ -45,22 +47,26 @@ class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
   @override
   void initState() {
     super.initState();
-    print('[FacilitatorActivities] initState');
     _loadData();
   }
 
   Future<void> _loadData() async {
-    print('[FacilitatorActivities] _loadData');
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
-      final bundle = await ActivityDataService.instance.loadForCurrentUser();
+      final bundle =
+          await (widget.loadData?.call() ??
+                  ActivityDataService.instance.loadForCurrentUser())
+              .timeout(const Duration(seconds: 15));
       _sessions = bundle.sessions
           .map((doc) => ActivitySession.fromMap(doc.data(), id: doc.id))
           .toList();
-      print('[FacilitatorActivities] Loaded ${_sessions.length} sessions');
     } catch (e) {
-      print('[FacilitatorActivities] _loadData error: $e');
+      _loadError = 'Data tidak dapat dimuatkan. Semak sambungan dan cuba lagi.';
     }
 
     if (mounted) {
@@ -74,16 +80,15 @@ class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
       backgroundColor: AppTheme.creamBackground,
       appBar: AppBar(
         title: const Text('Aktiviti'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: true,
       ),
       body: SafeArea(
         child: _isLoading
             ? const Center(
                 child: CircularProgressIndicator(color: AppTheme.forestGreen),
               )
+            : _loadError != null
+            ? AppStatusPanel(message: _loadError!, onRetry: _loadData)
             : RefreshIndicator(
                 onRefresh: _loadData,
                 color: AppTheme.forestGreen,
@@ -129,9 +134,9 @@ class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final leading = Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
@@ -141,32 +146,29 @@ class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
             child: Center(
               child: Text(icon, style: const TextStyle(fontSize: 24)),
             ),
-          ),
-          const SizedBox(width: AppTheme.paddingMedium),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: AppTheme.fontSizeBody,
-                    fontWeight: AppTheme.weightSemiBold,
-                    color: AppTheme.onSurface,
-                  ),
+          );
+          final title = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeBody,
+                  fontWeight: AppTheme.weightSemiBold,
+                  color: AppTheme.onSurface,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '$participantCount peserta',
-                  style: const TextStyle(
-                    fontSize: AppTheme.fontSizeCaption,
-                    color: AppTheme.secondaryText,
-                  ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$participantCount peserta',
+                style: const TextStyle(
+                  fontSize: AppTheme.fontSizeCaption,
+                  color: AppTheme.secondaryText,
                 ),
-              ],
-            ),
-          ),
-          Column(
+              ),
+            ],
+          );
+          final status = Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
@@ -203,8 +205,30 @@ class _FacilitatorActivitiesViewState extends State<FacilitatorActivitiesView> {
                   ),
                 ),
             ],
-          ),
-        ],
+          );
+          if (constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
+              260) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                leading,
+                const SizedBox(height: 12),
+                title,
+                const SizedBox(height: 12),
+                status,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              leading,
+              const SizedBox(width: AppTheme.paddingMedium),
+              Expanded(child: title),
+              const SizedBox(width: 12),
+              status,
+            ],
+          );
+        },
       ),
     );
   }

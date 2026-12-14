@@ -5,7 +5,8 @@ import '../../models/participant.dart';
 import '../../models/activity_session.dart';
 
 class FacilitatorReportsView extends StatefulWidget {
-  const FacilitatorReportsView({super.key});
+  const FacilitatorReportsView({super.key, this.loadData});
+  final Future<ActivityDataBundle> Function()? loadData;
 
   @override
   State<FacilitatorReportsView> createState() => _FacilitatorReportsViewState();
@@ -15,6 +16,7 @@ class _FacilitatorReportsViewState extends State<FacilitatorReportsView> {
   List<Participant> _participants = [];
   List<ActivitySession> _sessions = [];
   bool _isLoading = true;
+  String? _loadError;
 
   static const List<Map<String, String>> _activityNames = [
     {'number': '1', 'name': 'Jelajah Hutan'},
@@ -26,28 +28,29 @@ class _FacilitatorReportsViewState extends State<FacilitatorReportsView> {
   @override
   void initState() {
     super.initState();
-    print('[FacilitatorReports] initState');
     _loadData();
   }
 
   Future<void> _loadData() async {
-    print('[FacilitatorReports] _loadData');
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
-      final bundle = await ActivityDataService.instance.loadForCurrentUser();
+      final bundle =
+          await (widget.loadData?.call() ??
+                  ActivityDataService.instance.loadForCurrentUser())
+              .timeout(const Duration(seconds: 15));
       _participants = bundle.participants
           .map((doc) => Participant.fromMap(doc.data(), id: doc.id))
           .toList();
       _sessions = bundle.sessions
           .map((doc) => ActivitySession.fromMap(doc.data(), id: doc.id))
           .toList();
-
-      print(
-        '[FacilitatorReports] Loaded ${_participants.length} participants, ${_sessions.length} sessions',
-      );
     } catch (e) {
-      print('[FacilitatorReports] _loadData error: $e');
+      _loadError = 'Data tidak dapat dimuatkan. Semak sambungan dan cuba lagi.';
     }
 
     if (mounted) {
@@ -74,16 +77,15 @@ class _FacilitatorReportsViewState extends State<FacilitatorReportsView> {
       backgroundColor: AppTheme.creamBackground,
       appBar: AppBar(
         title: const Text('Laporan'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: true,
       ),
       body: SafeArea(
         child: _isLoading
             ? const Center(
                 child: CircularProgressIndicator(color: AppTheme.forestGreen),
               )
+            : _loadError != null
+            ? AppStatusPanel(message: _loadError!, onRetry: _loadData)
             : RefreshIndicator(
                 onRefresh: _loadData,
                 color: AppTheme.forestGreen,
@@ -141,12 +143,14 @@ class _FacilitatorReportsViewState extends State<FacilitatorReportsView> {
                 ),
               ),
               const SizedBox(width: AppTheme.paddingSmall),
-              const Text(
-                'Ringkasan Kumpulan',
-                style: TextStyle(
-                  fontSize: AppTheme.fontSizeBody,
-                  fontWeight: AppTheme.weightSemiBold,
-                  color: AppTheme.onSurface,
+              const Expanded(
+                child: Text(
+                  'Ringkasan Kumpulan',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeBody,
+                    fontWeight: AppTheme.weightSemiBold,
+                    color: AppTheme.onSurface,
+                  ),
                 ),
               ),
             ],

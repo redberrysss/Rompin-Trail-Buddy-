@@ -25,7 +25,6 @@ class AuthService {
     try {
       return auth.currentUser;
     } catch (e) {
-      print('[AuthService] currentUser error: $e');
       return null;
     }
   }
@@ -36,22 +35,19 @@ class AuthService {
       FirebaseFirestore.instance;
       return true;
     } catch (e) {
-      print('[AuthService] Firebase not ready: $e');
       return false;
     }
   }
 
   Future<UserCredential> signIn(String email, String password) async {
-    print('[AuthService] signIn: email=$email');
     try {
       final credential = await auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-      print('[AuthService] signIn: success uid=${credential.user?.uid}');
+
       return credential;
     } catch (e) {
-      print('[AuthService] signIn error: $e');
       rethrow;
     }
   }
@@ -62,9 +58,6 @@ class AuthService {
     String password,
     String role,
   ) async {
-    print(
-      '[AuthService] register: email=$email, fullName=$fullName, role=$role',
-    );
     User? createdUser;
     try {
       if (role != 'student' && role != 'facilitator') {
@@ -89,10 +82,8 @@ class AuthService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      print('[AuthService] register: success uid=${user.uid}');
       return user;
     } catch (e) {
-      print('[AuthService] register error: $e');
       if (createdUser != null) {
         try {
           await firestore.collection('users').doc(createdUser.uid).delete();
@@ -106,30 +97,24 @@ class AuthService {
   }
 
   Future<String?> fetchUserRole(String uid) async {
-    print('[AuthService] fetchUserRole: uid=$uid');
     try {
       final doc = await firestore.collection('users').doc(uid).get();
       if (!doc.exists) {
-        print('[AuthService] fetchUserRole: document not found');
         return null;
       }
 
       final data = doc.data();
       if (data == null) {
-        print('[AuthService] fetchUserRole: data is null');
         return null;
       }
 
       final role = roleFromData(data);
       if (role != null) {
-        print('[AuthService] fetchUserRole: found role="$role"');
         return role;
       }
 
-      print('[AuthService] fetchUserRole: no role found');
       return null;
     } catch (e) {
-      print('[AuthService] fetchUserRole error: $e');
       rethrow;
     }
   }
@@ -162,36 +147,35 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    print('[AuthService] signOut');
     try {
       await auth.signOut();
-      print('[AuthService] signOut: success');
     } catch (e) {
-      print('[AuthService] signOut error: $e');
       rethrow;
     }
   }
 
   Future<void> resetPassword(String email) async {
-    print('[AuthService] resetPassword: email=$email');
     try {
       await auth.sendPasswordResetEmail(email: email);
-      print('[AuthService] resetPassword: success');
     } catch (e) {
-      print('[AuthService] resetPassword error: $e');
       rethrow;
     }
   }
 
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount(String password) async {
     final user = currentUser;
     if (user == null) {
-      print('[AuthService] deleteAccount: no current user');
-      return;
+      throw StateError('Sila log masuk semula sebelum memadam akaun.');
     }
 
-    print('[AuthService] deleteAccount: uid=${user.uid}');
     try {
+      final email = user.email;
+      if (email == null || email.isEmpty) {
+        throw StateError('E-mel akaun tidak tersedia untuk pengesahan.');
+      }
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: password),
+      );
       final uid = user.uid;
       final userDocRef = firestore.collection('users').doc(uid);
 
@@ -213,10 +197,16 @@ class AuthService {
       ];
 
       for (final subcollectionName in subcollectionNames) {
-        await _deleteCollection(userDocRef.collection(subcollectionName));
+        await _runBestEffort(
+          'delete users/$uid/$subcollectionName',
+          () => _deleteCollection(userDocRef.collection(subcollectionName)),
+        );
       }
 
-      await StorageService.instance.deleteUserFiles(uid);
+      await _runBestEffort(
+        'delete Storage files for $uid',
+        () => StorageService.instance.deleteUserFiles(uid),
+      );
 
       if (groupCode != null && groupCode.isNotEmpty) {
         final group = firestore.collection('groups').doc(groupCode);
@@ -232,9 +222,15 @@ class AuthService {
           'progress',
           'reports',
         ]) {
-          await _deleteOwnedRecords(group.collection(collection), uid);
+          await _runBestEffort(
+            'delete groups/$groupCode/$collection records',
+            () => _deleteOwnedRecords(group.collection(collection), uid),
+          );
         }
-        await group.collection('members').doc(uid).delete();
+        await _runBestEffort(
+          'delete groups/$groupCode/members/$uid',
+          () => group.collection('members').doc(uid).delete(),
+        );
       }
 
       for (final collection in const [
@@ -255,18 +251,37 @@ class AuthService {
         'progress',
         'reports',
       ]) {
-        await _deleteOwnedRecords(firestore.collection(collection), uid);
+        await _runBestEffort(
+          'delete legacy $collection records',
+          () => _deleteOwnedRecords(firestore.collection(collection), uid),
+        );
       }
 
-      await userDocRef.delete();
-      print('[AuthService] deleteAccount: deleted user document');
+      await _runBestEffort('delete users/$uid', () => userDocRef.delete());
 
-      await user.delete();
+      // Clear local group state while this authenticated session still exists.
+      // Server-side cleanup is completed by cleanupDeletedUser after user.delete.
       await GroupService.instance.leaveGroup();
-      print('[AuthService] deleteAccount: success');
+
+      // This is the authoritative account deletion. Cleanup failures above must
+      // not prevent it; the Auth onDelete Cloud Function removes any leftovers
+      // using Admin SDK permissions.
+      await user.delete();
     } catch (e) {
-      print('[AuthService] deleteAccount error: $e');
       rethrow;
+    }
+  }
+
+  Future<void> _runBestEffort(
+    String operation,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error) {
+      // Account deletion must continue. The Firebase Auth onDelete function is
+      // responsible for retrying cleanup with server-side permissions.
+      if (error is! FirebaseException || error.code != 'object-not-found') {}
     }
   }
 
@@ -313,19 +328,14 @@ class AuthService {
 
   String mapFirebaseError(dynamic error) {
     String code = '';
-    String? message;
 
     if (error is FirebaseAuthException) {
       code = error.code;
-      message = error.message;
     } else if (error is FirebaseException) {
       code = error.code;
-      message = error.message;
     } else {
       return 'Ralat tidak diketahui berlaku. Sila cuba lagi.';
     }
-
-    print('[AuthService] mapFirebaseError: code=$code, message=$message');
 
     switch (code) {
       case 'invalid-email':
@@ -345,19 +355,25 @@ class AuthService {
         return 'Terlalu banyak percubaan. Sila tunggu seketika dan cuba lagi.';
       case 'user-disabled':
         return 'Akaun ini telah dilumpuhkan. Sila hubungi pentadbir.';
+      case 'requires-recent-login':
+        return 'Sila log masuk semula sebelum memadam akaun.';
+      case 'permission-denied':
+      case 'unauthorized':
       case '7': // PERMISSION_DENIED
         return 'Akses ditolak. Anda tidak mempunyai kebenaran untuk melakukan tindakan ini.';
+      case 'not-found':
       case '5': // NOT_FOUND
         return 'Data tidak ditemui.';
+      case 'unavailable':
+      case 'deadline-exceeded':
       case '14': // UNAVAILABLE
         return 'Perkhidmatan tidak tersedia buat masa ini. Sila cuba lagi kemudian.';
       default:
-        return 'Ralat berlaku: $message';
+        return 'Tindakan belum dapat diselesaikan. Sila cuba lagi.';
     }
   }
 
   String normalizeRole(String role) {
-    print('[AuthService] normalizeRole: input="$role"');
     final normalized = role
         .trim()
         .toLowerCase()
@@ -366,7 +382,6 @@ class AuthService {
         .replaceAll('_', '');
 
     if (normalized.isEmpty) {
-      print('[AuthService] normalizeRole: empty input, returning ""');
       return '';
     }
 
@@ -393,19 +408,16 @@ class AuthService {
 
     for (final variant in fasilitatorVariants) {
       if (normalized == variant) {
-        print('[AuthService] normalizeRole: mapped to "fasilitator"');
         return 'fasilitator';
       }
     }
 
     for (final variant in pelajarVariants) {
       if (normalized == variant) {
-        print('[AuthService] normalizeRole: mapped to "pelajar"');
         return 'pelajar';
       }
     }
 
-    print('[AuthService] normalizeRole: unrecognized role, returning ""');
     return '';
   }
 }

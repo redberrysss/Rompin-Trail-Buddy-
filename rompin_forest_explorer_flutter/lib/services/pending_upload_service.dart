@@ -1,35 +1,77 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hive/hive.dart';
 
 class PendingUploadService {
-  static final PendingUploadService instance = PendingUploadService._();
-  PendingUploadService._();
+  PendingUploadService({Box? box, String? Function()? currentUserId})
+    : _providedBox = box,
+      _currentUserId =
+          currentUserId ?? (() => FirebaseAuth.instance.currentUser?.uid);
+  static final PendingUploadService instance = PendingUploadService();
+  final Box? _providedBox;
+  final String? Function() _currentUserId;
+  Future<void> _writes = Future<void>.value();
+  Box get _box => _providedBox ?? Hive.box('offlineData');
+  String? get _uid {
+    try {
+      return _currentUserId();
+    } catch (_) {
+      return null;
+    }
+  }
 
-  Box get _box => Hive.box('offlineData');
+  List<dynamic> _all() =>
+      List<dynamic>.from(_box.get('pendingUploads', defaultValue: []));
+  String _requireUser() =>
+      _uid ?? (throw StateError('Sila log masuk untuk mengurus muat naik.'));
+  Future<void> _update(void Function(List<dynamic>) change) {
+    final next = _writes.then((_) async {
+      final records = _all();
+      change(records);
+      await _box.put('pendingUploads', records);
+    });
+    _writes = next.catchError((Object error) {});
+    return next;
+  }
 
-  Future<void> addPendingUpload(Map<String, dynamic> data) async {
-    print('[PendingUploadService] addPendingUpload');
-    final pending = List<Map<String, dynamic>>.from(
-      _box.get('pendingUploads', defaultValue: []),
-    );
-    pending.add(data);
-    await _box.put('pendingUploads', pending);
+  Future<void> addPendingUpload(Map<String, dynamic> data) {
+    final uid = _requireUser();
+    final owner = data['ownerId']?.toString();
+    if (owner != null && owner != uid) {
+      throw StateError('Muat naik tidak sepadan dengan akaun semasa.');
+    }
+    final entry = {...data, 'ownerId': uid};
+    return _update((records) => records.add(entry));
   }
 
   List<Map<String, dynamic>> getPendingUploads() {
-    return List<Map<String, dynamic>>.from(
-      _box.get('pendingUploads', defaultValue: []),
+    final uid = _uid;
+    if (uid == null) return [];
+    return _all()
+        .whereType<Map>()
+        .where((entry) => entry['ownerId'] == uid)
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList();
+  }
+
+  Future<void> clearPendingUploads() {
+    final uid = _requireUser();
+    return _update(
+      (records) => records.removeWhere(
+        (entry) => entry is Map && entry['ownerId'] == uid,
+      ),
     );
   }
 
-  Future<void> clearPendingUploads() async {
-    await _box.put('pendingUploads', []);
-  }
-
-  Future<void> removePendingUpload(int index) async {
-    final pending = getPendingUploads();
-    if (index >= 0 && index < pending.length) {
-      pending.removeAt(index);
-      await _box.put('pendingUploads', pending);
-    }
+  Future<void> removePendingUpload(int index) {
+    final uid = _requireUser();
+    return _update((records) {
+      final positions = [
+        for (var i = 0; i < records.length; i++)
+          if (records[i] is Map && records[i]['ownerId'] == uid) i,
+      ];
+      if (index >= 0 && index < positions.length) {
+        records.removeAt(positions[index]);
+      }
+    });
   }
 }

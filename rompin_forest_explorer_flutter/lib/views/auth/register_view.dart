@@ -41,6 +41,14 @@ class _RegisterViewState extends State<RegisterView> {
     if (!mounted) return;
     final authVM = context.read<AuthViewModel>();
     if (authVM.authState == AuthState.authenticated) {
+      if (authVM.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authVM.errorMessage!),
+            duration: const Duration(seconds: 10),
+          ),
+        );
+      }
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
@@ -61,10 +69,6 @@ class _RegisterViewState extends State<RegisterView> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final confirm = _confirmPasswordController.text;
-
-    print(
-      '[RegisterView] handleRegister: email=$email, name=$name, role=$_selectedRole',
-    );
 
     if (name.isEmpty) {
       authVM.setValidationError('Sila masukkan nama penuh.');
@@ -106,8 +110,6 @@ class _RegisterViewState extends State<RegisterView> {
 
   @override
   Widget build(BuildContext context) {
-    print('[RegisterView] build');
-
     return Consumer<AuthViewModel>(
       builder: (context, authVM, _) {
         return Scaffold(
@@ -132,7 +134,8 @@ class _RegisterViewState extends State<RegisterView> {
                   const SizedBox(height: 8),
 
                   // ── Header ──
-                  const Center(
+                  const Align(
+                    alignment: Alignment.centerLeft,
                     child: Text(
                       'Daftar Akaun Baru',
                       style: TextStyle(
@@ -143,7 +146,8 @@ class _RegisterViewState extends State<RegisterView> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  const Align(
+                    alignment: Alignment.centerLeft,
                     child: Text(
                       'Cipta akaun untuk mula',
                       style: TextStyle(
@@ -152,7 +156,7 @@ class _RegisterViewState extends State<RegisterView> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
 
                   // ── Error message ──
                   if (authVM.errorMessage != null) ...[
@@ -195,9 +199,9 @@ class _RegisterViewState extends State<RegisterView> {
                   const Text(
                     'Nama Penuh',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeCaption,
+                      fontSize: 15,
                       fontWeight: AppTheme.weightMedium,
-                      color: AppTheme.secondaryText,
+                      color: AppTheme.darkGreen,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -220,9 +224,9 @@ class _RegisterViewState extends State<RegisterView> {
                   const Text(
                     'E-mel',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeCaption,
+                      fontSize: 15,
                       fontWeight: AppTheme.weightMedium,
-                      color: AppTheme.secondaryText,
+                      color: AppTheme.darkGreen,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -245,9 +249,9 @@ class _RegisterViewState extends State<RegisterView> {
                   const Text(
                     'Kata Laluan',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeCaption,
+                      fontSize: 15,
                       fontWeight: AppTheme.weightMedium,
-                      color: AppTheme.secondaryText,
+                      color: AppTheme.darkGreen,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -256,7 +260,7 @@ class _RegisterViewState extends State<RegisterView> {
                     obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      hintText: 'Sekurang-kurangnya 6 aksara',
+                      hintText: 'Minimum 6 aksara',
                       prefixIcon: const Icon(
                         Icons.lock_outline,
                         color: AppTheme.secondaryText,
@@ -281,9 +285,9 @@ class _RegisterViewState extends State<RegisterView> {
                   const Text(
                     'Pengesahan Kata Laluan',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeCaption,
+                      fontSize: 15,
                       fontWeight: AppTheme.weightMedium,
-                      color: AppTheme.secondaryText,
+                      color: AppTheme.darkGreen,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -318,9 +322,9 @@ class _RegisterViewState extends State<RegisterView> {
                   const Text(
                     'Peranan',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeCaption,
+                      fontSize: 15,
                       fontWeight: AppTheme.weightMedium,
-                      color: AppTheme.secondaryText,
+                      color: AppTheme.darkGreen,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -350,7 +354,7 @@ class _RegisterViewState extends State<RegisterView> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.person,
+                                  Icons.hiking_rounded,
                                   size: 18,
                                   color: _selectedRole == 'pelajar'
                                       ? Colors.white
@@ -401,7 +405,7 @@ class _RegisterViewState extends State<RegisterView> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  Icons.person,
+                                  Icons.groups_rounded,
                                   size: 18,
                                   color: _selectedRole == 'fasilitator'
                                       ? Colors.white
@@ -434,9 +438,9 @@ class _RegisterViewState extends State<RegisterView> {
                     const Text(
                       'Kod Kumpulan (Pilihan)',
                       style: TextStyle(
-                        fontSize: AppTheme.fontSizeCaption,
+                        fontSize: 15,
                         fontWeight: AppTheme.weightMedium,
-                        color: AppTheme.secondaryText,
+                        color: AppTheme.darkGreen,
                       ),
                     ),
                     const SizedBox(height: 6),

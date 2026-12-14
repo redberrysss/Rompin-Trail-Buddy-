@@ -10,9 +10,6 @@ class ProgressService {
     String userId,
     String activityId,
   ) async {
-    print(
-      '[ProgressService] getProgress: userId=$userId, activityId=$activityId',
-    );
     final doc = await _firestore
         .collection('users')
         .doc(userId)
@@ -27,9 +24,6 @@ class ProgressService {
     String activityId,
     Map<String, dynamic> data,
   ) async {
-    print(
-      '[ProgressService] saveProgress: userId=$userId, activityId=$activityId',
-    );
     await _firestore
         .collection('users')
         .doc(userId)

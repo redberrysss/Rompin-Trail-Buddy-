@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/observation_record.dart';
@@ -9,18 +8,27 @@ import '../../models/student_discovery.dart';
 import '../../services/activity_data_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/forest_art.dart';
+import 'discovery_capture_screen.dart';
 
 class StudentExploreView extends StatefulWidget {
-  const StudentExploreView({super.key, required this.participantID});
+  const StudentExploreView({
+    super.key,
+    required this.participantID,
+    this.loadDiscoveries,
+  });
 
   final String participantID;
 
+  final Future<StudentDiscoveryResult> Function()? loadDiscoveries;
   @override
   State<StudentExploreView> createState() => _StudentExploreViewState();
 }
 
 class _StudentExploreViewState extends State<StudentExploreView> {
-  final ImagePicker _imagePicker = ImagePicker();
+  CapturedDiscovery? _pendingDiscovery;
+  String? _pendingId;
+  String? _recentError;
   bool _isCapturing = false;
   bool _isLoadingRecent = true;
   List<StudentDiscovery> _recentDiscoveries = const [];
@@ -33,22 +41,32 @@ class _StudentExploreViewState extends State<StudentExploreView> {
 
   Future<void> _loadRecentDiscoveries() async {
     try {
-      final result = await ActivityDataService.instance.loadStudentDiscoveries(
-        widget.participantID,
-      );
+      final result =
+          await (widget.loadDiscoveries?.call() ??
+              ActivityDataService.instance.loadStudentDiscoveries(
+                widget.participantID,
+              ));
       if (!mounted) return;
       setState(() {
         _recentDiscoveries = result.items.take(3).toList();
         _isLoadingRecent = false;
+        _recentError = result.sourceErrors.isEmpty
+            ? null
+            : 'Sesetengah penemuan tidak dapat dimuatkan.';
       });
     } catch (error) {
       debugPrint('[StudentExploreView] Recent discoveries failed: $error');
-      if (mounted) setState(() => _isLoadingRecent = false);
+      if (mounted) {
+        setState(() {
+          _isLoadingRecent = false;
+          _recentError = 'Penemuan tidak dapat dimuatkan. Semak sambungan.';
+        });
+      }
     }
   }
 
   static const List<Map<String, String>> _categories = [
-    {'emoji': '🌳', 'title': 'Pokok', 'description': 'Kenali spesies pokok'},
+    {'emoji': '🌳', 'title': 'Pokok', 'description': 'Perhatikan pokok'},
     {'emoji': '🌸', 'title': 'Bunga', 'description': 'Temui bunga cantik'},
     {'emoji': '🦋', 'title': 'Serangga', 'description': 'Perhatikan serangga'},
     {'emoji': '🐦', 'title': 'Burung', 'description': 'Dengar kicauan burung'},
@@ -56,8 +74,6 @@ class _StudentExploreViewState extends State<StudentExploreView> {
 
   @override
   Widget build(BuildContext context) {
-    print('[StudentExploreView] build');
-
     return Scaffold(
       backgroundColor: AppTheme.creamBackground,
       body: SafeArea(
@@ -70,6 +86,46 @@ class _StudentExploreViewState extends State<StudentExploreView> {
               _buildExploreHeader(),
               const SizedBox(height: 20),
               _buildCameraButton(context),
+              if (_pendingDiscovery != null) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Penemuan belum disimpan. Cuba semula apabila sambungan tersedia.',
+                ),
+                TextButton(
+                  onPressed: _isCapturing
+                      ? null
+                      : () async {
+                          final discard = await showDialog<bool>(
+                            context: context,
+                            builder: (d) => AlertDialog(
+                              title: const Text(
+                                'Buang penemuan belum disimpan?',
+                              ),
+                              content: const Text(
+                                'Gambar dan butiran ini belum disimpan ke akaun anda.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(d, false),
+                                  child: const Text('Kembali'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(d, true),
+                                  child: const Text('Buang'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (discard == true && mounted) {
+                            setState(() {
+                              _pendingDiscovery = null;
+                              _pendingId = null;
+                            });
+                          }
+                        },
+                  child: const Text('Buang dan ambil gambar baharu'),
+                ),
+              ],
               const SizedBox(height: 24),
               _buildCategoriesHeader(),
               const SizedBox(height: 12),
@@ -85,42 +141,23 @@ class _StudentExploreViewState extends State<StudentExploreView> {
   }
 
   Widget _buildExploreHeader() {
-    print('[StudentExploreView] building header');
-    return Center(
+    return const ForestBanner(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: AppTheme.forestGreen.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.remove_red_eye,
-              size: 48,
-              color: AppTheme.forestGreen,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
+          Text(
             'Apa yang anda nampak?',
-            textAlign: TextAlign.center,
-            maxLines: 2,
             style: TextStyle(
-              fontSize: AppTheme.fontSizeHeadline,
-              fontWeight: AppTheme.weightSemiBold,
-              color: AppTheme.onSurface,
+              fontSize: 26,
+              height: 1.15,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 6),
           Text(
             'Gunakan kamera untuk terokai alam sekitar',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: AppTheme.fontSizeCaption,
-              color: AppTheme.secondaryText.withValues(alpha: 0.8),
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.white),
           ),
         ],
       ),
@@ -128,53 +165,66 @@ class _StudentExploreViewState extends State<StudentExploreView> {
   }
 
   Widget _buildCameraButton(BuildContext context) {
-    print('[StudentExploreView] building camera button');
     return RoundedButton(
-      text: _isCapturing ? 'Menyimpan...' : 'Buka Kamera',
+      text: _isCapturing
+          ? 'Menyimpan...'
+          : (_pendingDiscovery != null ? 'Cuba simpan semula' : 'Buka Kamera'),
+      isLoading: _isCapturing,
       icon: Icons.camera_alt_outlined,
       onPressed: _isCapturing ? null : _captureDiscovery,
     );
   }
 
-  Future<void> _captureDiscovery() async {
+  Future<void> _captureDiscovery({String? category}) async {
+    if (_isCapturing) return;
+    setState(() => _isCapturing = true);
     try {
-      final photo = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 85,
-        preferredCameraDevice: CameraDevice.rear,
-      );
-      if (photo == null || !mounted) return;
-
-      final details = await _requestDiscoveryDetails(photo.path);
+      final details =
+          _pendingDiscovery ??
+          await Navigator.push<CapturedDiscovery>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => DiscoveryCaptureScreen(
+                initialCategory: category ?? 'Lain-lain',
+              ),
+            ),
+          );
       if (details == null || !mounted) return;
-      setState(() => _isCapturing = true);
-
-      final id = const Uuid().v4();
+      _pendingDiscovery = details;
+      final id = _pendingId ??= const Uuid().v4();
       final storagePath = 'users/${widget.participantID}/activity_1/$id.jpg';
       final downloadURL = await StorageService.instance.uploadFile(
         storagePath,
-        File(photo.path),
+        File(details.path),
       );
+      if (!mounted) return;
       final now = DateTime.now();
       final record = ObservationRecord(
         id: id,
         ownerId: widget.participantID,
         participantId: widget.participantID,
-        sessionId: 'camera_${now.millisecondsSinceEpoch}',
+        sessionId: 'camera_$id',
         activityNumber: 1,
         category: details.category,
         objectName: details.name,
+        detectedLabel: details.prediction?.label,
+        confidence: details.prediction?.confidence,
+        isConfirmed: true,
         imageStoragePath: storagePath,
         imageDownloadURL: downloadURL,
         createdAt: now,
         updatedAt: now,
       );
-      await ActivityDataService.instance.saveRecord(
-        personalCollection: 'observations',
-        groupCollection: 'observations',
-        id: id,
-        data: record.toMap(),
-      );
+      await ActivityDataService.instance
+          .saveRecord(
+            personalCollection: 'observations',
+            groupCollection: 'observations',
+            id: id,
+            data: record.toMap(),
+          )
+          .timeout(const Duration(seconds: 30));
+      _pendingDiscovery = null;
+      _pendingId = null;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Penemuan dan gambar berjaya disimpan.')),
@@ -184,7 +234,9 @@ class _StudentExploreViewState extends State<StudentExploreView> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Kamera tidak dapat digunakan: $error'),
+          content: const Text(
+            'Penemuan belum disimpan. Semak sambungan dan tekan Cuba simpan semula. Gambar dikekalkan selagi halaman ini dibuka.',
+          ),
           backgroundColor: AppTheme.gentleCoral,
         ),
       );
@@ -193,100 +245,18 @@ class _StudentExploreViewState extends State<StudentExploreView> {
     }
   }
 
-  Future<_DiscoveryDetails?> _requestDiscoveryDetails(String imagePath) async {
-    final nameController = TextEditingController();
-    String category = 'Lain-lain';
-    final result = await showDialog<_DiscoveryDetails>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Simpan Penemuan'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.file(
-                    File(imagePath),
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: nameController,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama objek',
-                    hintText: 'Contoh: Bunga raya',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Kategori'),
-                  items:
-                      const [
-                            'Pokok',
-                            'Bunga',
-                            'Serangga',
-                            'Burung',
-                            'Lain-lain',
-                          ]
-                          .map(
-                            (value) => DropdownMenuItem(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(),
-                  onChanged: (value) {
-                    if (value != null) setDialogState(() => category = value);
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final name = nameController.text.trim();
-                if (name.isNotEmpty) {
-                  Navigator.pop(
-                    dialogContext,
-                    _DiscoveryDetails(name: name, category: category),
-                  );
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        ),
-      ),
-    );
-    nameController.dispose();
-    return result;
-  }
-
   Widget _buildCategoriesHeader() {
     return const Text(
       'Kategori',
       style: TextStyle(
-        fontSize: AppTheme.fontSizeBody,
-        fontWeight: AppTheme.weightSemiBold,
+        fontSize: 19,
+        fontWeight: FontWeight.w800,
         color: AppTheme.onSurface,
       ),
     );
   }
 
   Widget _buildCategoryGrid(BuildContext context) {
-    print('[StudentExploreView] building category grid');
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -307,22 +277,18 @@ class _StudentExploreViewState extends State<StudentExploreView> {
             final cat = _categories[index];
             return ScaleButton(
               onTap: () {
-                print(
-                  '[StudentExploreView] → category tapped: ${cat['title']}',
-                );
+                _captureDiscovery(category: cat['title']);
               },
               child: Container(
                 padding: const EdgeInsets.all(AppTheme.paddingMedium),
                 decoration: BoxDecoration(
-                  color: AppTheme.cardBackground,
+                  color: const [
+                    Color(0xFFE3F3E8),
+                    Color(0xFFFBE8EC),
+                    Color(0xFFE5EFF8),
+                    Color(0xFFFFF1CF),
+                  ][index % 4],
                   borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -332,7 +298,7 @@ class _StudentExploreViewState extends State<StudentExploreView> {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           cat['emoji']!,
-                          style: const TextStyle(fontSize: 44),
+                          style: const TextStyle(fontSize: 54),
                         ),
                       ),
                     ),
@@ -370,19 +336,25 @@ class _StudentExploreViewState extends State<StudentExploreView> {
   }
 
   Widget _buildRecentDiscoveries() {
-    print('[StudentExploreView] building recent discoveries');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
           'Penemuan Terkini',
           style: TextStyle(
-            fontSize: AppTheme.fontSizeBody,
-            fontWeight: AppTheme.weightSemiBold,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
             color: AppTheme.onSurface,
           ),
         ),
         const SizedBox(height: 12),
+        if (_recentError != null) ...[
+          Text(_recentError!, style: const TextStyle(color: AppTheme.error)),
+          TextButton(
+            onPressed: _loadRecentDiscoveries,
+            child: const Text('Cuba lagi'),
+          ),
+        ],
         if (_isLoadingRecent)
           const Center(
             child: Padding(
@@ -449,6 +421,7 @@ class _StudentExploreViewState extends State<StudentExploreView> {
                               ? const Icon(Icons.broken_image_outlined)
                               : Image.network(
                                   discovery.imageUrl!,
+                                  cacheWidth: 400,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) =>
                                       const Icon(Icons.broken_image_outlined),
@@ -475,11 +448,4 @@ class _StudentExploreViewState extends State<StudentExploreView> {
       ],
     );
   }
-}
-
-class _DiscoveryDetails {
-  const _DiscoveryDetails({required this.name, required this.category});
-
-  final String name;
-  final String category;
 }

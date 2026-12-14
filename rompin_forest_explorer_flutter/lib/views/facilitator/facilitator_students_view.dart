@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/activity_data_service.dart';
@@ -6,7 +9,8 @@ import '../../models/activity_session.dart';
 import 'facilitator_participant_detail_view.dart';
 
 class FacilitatorStudentsView extends StatefulWidget {
-  const FacilitatorStudentsView({super.key});
+  const FacilitatorStudentsView({super.key, this.loadData});
+  final Future<ActivityDataBundle> Function()? loadData;
 
   @override
   State<FacilitatorStudentsView> createState() =>
@@ -20,17 +24,42 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
   List<Participant> _filteredParticipants = [];
   List<ActivitySession> _sessions = [];
   bool _isLoading = true;
+  String? _loadError;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _usersSubscription;
+  Timer? _reloadTimer;
 
   @override
   void initState() {
     super.initState();
-    print('[FacilitatorStudents] initState');
     _loadData();
     _searchController.addListener(_onSearchChanged);
+    if (widget.loadData == null) {
+      _usersSubscription = FirebaseFirestore.instance
+          .collection('users')
+          .snapshots()
+          .listen(
+            (_) {
+              _reloadTimer?.cancel();
+              _reloadTimer = Timer(const Duration(milliseconds: 400), () {
+                if (mounted && !_isLoading) _loadData();
+              });
+            },
+            onError: (Object error) {
+              if (mounted) {
+                setState(
+                  () => _loadError =
+                      'Kemas kini langsung terhenti. Cuba muat semula.',
+                );
+              }
+            },
+          );
+    }
   }
 
   @override
   void dispose() {
+    _reloadTimer?.cancel();
+    _usersSubscription?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -50,11 +79,17 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
   }
 
   Future<void> _loadData() async {
-    print('[FacilitatorStudents] _loadData');
-    setState(() => _isLoading = true);
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
-      final bundle = await ActivityDataService.instance.loadForCurrentUser();
+      final bundle =
+          await (widget.loadData?.call() ??
+                  ActivityDataService.instance.loadForCurrentUser())
+              .timeout(const Duration(seconds: 15));
       _participants = bundle.participants
           .map((doc) => Participant.fromMap(doc.data(), id: doc.id))
           .toList();
@@ -129,12 +164,8 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
         );
       }
       _filteredParticipants = List.from(_participants);
-
-      print(
-        '[FacilitatorStudents] Loaded ${_participants.length} participants',
-      );
     } catch (e) {
-      print('[FacilitatorStudents] _loadData error: $e');
+      _loadError = 'Data tidak dapat dimuatkan. Semak sambungan dan cuba lagi.';
     }
 
     if (mounted) {
@@ -148,10 +179,7 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
       backgroundColor: AppTheme.creamBackground,
       appBar: AppBar(
         title: const Text('Pelajar'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: true,
       ),
       body: SafeArea(
         child: Column(
@@ -208,6 +236,8 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
                         color: AppTheme.forestGreen,
                       ),
                     )
+                  : _loadError != null
+                  ? AppStatusPanel(message: _loadError!, onRetry: _loadData)
                   : _filteredParticipants.isEmpty
                   ? _buildEmptyState()
                   : RefreshIndicator(
@@ -232,10 +262,11 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.paddingXLarge),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
               Icons.person_off_outlined,
@@ -279,7 +310,7 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
     final progress = totalSessions > 0
         ? participantSessions.fold<double>(
                 0,
-                (sum, session) => sum + session.progress,
+                (total, session) => total + session.progress,
               ) /
               totalSessions
         : 0.0;
@@ -302,11 +333,11 @@ class _FacilitatorStudentsViewState extends State<FacilitatorStudentsView> {
 
     return GestureDetector(
       onTap: () {
-        print('[FacilitatorStudents] Tap participant: ${participant.id}');
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => FacilitatorParticipantDetailView(
+              loadData: widget.loadData,
               participant: {
                 'id': participant.id ?? '',
                 'name': participant.name,

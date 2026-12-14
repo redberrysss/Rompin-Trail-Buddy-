@@ -11,23 +11,7 @@ class RompinForestApp extends StatelessWidget {
     return MaterialApp(
       title: 'Rompin Forest Explorer',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme.copyWith(
-        scaffoldBackgroundColor: AppTheme.creamBackground,
-        cardTheme: AppTheme.lightTheme.cardTheme.copyWith(
-          color: AppTheme.creamBackground,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          centerTitle: true,
-          titleTextStyle: TextStyle(
-            fontSize: AppTheme.fontSizeHeadline,
-            fontWeight: AppTheme.weightSemiBold,
-            color: AppTheme.onSurface,
-          ),
-          iconTheme: IconThemeData(color: AppTheme.onSurface),
-        ),
-      ),
+      theme: AppTheme.lightTheme,
       locale: const Locale('ms', 'MY'),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

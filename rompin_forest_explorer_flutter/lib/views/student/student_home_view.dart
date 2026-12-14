@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/student_activity_progress.dart';
 import '../../services/activity_data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/forest_art.dart';
 import '../activities/activity1_nature_walk_view.dart';
 import '../activities/activity2_sensory_view.dart';
 import '../activities/activity3_treasure_hunt_view.dart';
@@ -15,6 +16,7 @@ import 'student_profile_view.dart';
 class StudentHomeView extends StatefulWidget {
   const StudentHomeView({
     super.key,
+    this.loadProgress,
     required this.participantID,
     required this.participantName,
   });
@@ -22,6 +24,7 @@ class StudentHomeView extends StatefulWidget {
   final String participantID;
   final String participantName;
 
+  final Future<Map<int, StudentActivityProgress>> Function()? loadProgress;
   @override
   State<StudentHomeView> createState() => _StudentHomeViewState();
 }
@@ -50,9 +53,11 @@ class _StudentHomeViewState extends State<StudentHomeView> {
 
   Future<void> _loadProgress() async {
     try {
-      final progress = await ActivityDataService.instance.loadStudentProgress(
-        widget.participantID,
-      );
+      final progress =
+          await (widget.loadProgress?.call() ??
+              ActivityDataService.instance.loadStudentProgress(
+                widget.participantID,
+              ));
       if (!mounted) return;
       setState(() {
         _progress = progress;
@@ -127,9 +132,9 @@ class _StudentHomeViewState extends State<StudentHomeView> {
             children: [
               _buildWelcomeCard(),
               const SizedBox(height: 16),
-              _buildScheduleCard(),
-              const SizedBox(height: 16),
               _buildCurrentActivityCard(),
+              const SizedBox(height: 16),
+              _buildScheduleCard(),
               const SizedBox(height: 16),
               _buildQuickActions(),
             ],
@@ -140,46 +145,39 @@ class _StudentHomeViewState extends State<StudentHomeView> {
   }
 
   Widget _buildWelcomeCard() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
-      child: Row(
+    final done = _activities
+        .where((item) => _progress[item.number]?.isCompleted == true)
+        .length;
+    return ForestBanner(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hai, ${widget.participantName}!',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: AppTheme.fontSizeHeadline,
-                    fontWeight: AppTheme.weightBold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sedia untuk meneroka alam hari ini?',
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ],
+          Text(
+            'Hai, ${widget.participantName}!',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 28,
+              height: 1.15,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(width: 12),
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.person, color: Colors.white, size: 30),
+          const SizedBox(height: 6),
+          const Text(
+            'Sedia untuk meneroka alam hari ini?',
+            style: TextStyle(fontSize: 16, color: Colors.white),
           ),
+          if (!_isLoading) ...[
+            const SizedBox(height: 18),
+            Text(
+              '$done daripada ${_activities.length} aktiviti selesai',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFFFE29A),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -192,13 +190,12 @@ class _StudentHomeViewState extends State<StudentHomeView> {
         children: [
           const Row(
             children: [
-              Icon(Icons.calendar_month, color: AppTheme.forestGreen),
-              SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Jadual Hari Ini',
                   style: TextStyle(
-                    fontWeight: AppTheme.weightSemiBold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                     color: AppTheme.onSurface,
                   ),
                 ),
@@ -218,12 +215,12 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                 onTap: unlocked ? () => _openActivity(activity.number) : null,
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
                       Container(
-                        width: 38,
-                        height: 38,
+                        width: 48,
+                        height: 48,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: completed
@@ -231,11 +228,14 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                               : current
                               ? AppTheme.forestGreen.withValues(alpha: 0.15)
                               : AppTheme.dividerColor.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(activity.emoji),
+                        child: Text(
+                          activity.emoji,
+                          style: const TextStyle(fontSize: 22),
+                        ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Text(
                           activity.title,
@@ -279,18 +279,18 @@ class _StudentHomeViewState extends State<StudentHomeView> {
       (item) => _progress[item.number]?.isCompleted == true,
     );
     return _card(
-      color: AppTheme.lightGreen.withValues(alpha: 0.12),
+      color: const Color(0xFFFFF4D9),
       child: Column(
         children: [
-          Text(activity.emoji, style: const TextStyle(fontSize: 48)),
+          Text(activity.emoji, style: const TextStyle(fontSize: 60)),
           const SizedBox(height: 8),
           Text(
             allCompleted ? 'Semua Aktiviti Selesai!' : activity.title,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: AppTheme.fontSizeHeadline,
-              fontWeight: AppTheme.weightSemiBold,
-              color: AppTheme.onSurface,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.darkGreen,
             ),
           ),
           const SizedBox(height: 4),
@@ -324,7 +324,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
       _QuickAction(
         Icons.star,
         'Penemuan',
-        AppTheme.softYellow,
+        const Color(0xFF9A6A00),
         () =>
             _push(StudentDiscoveriesView(participantID: widget.participantID)),
       ),
@@ -363,7 +363,7 @@ class _StudentHomeViewState extends State<StudentHomeView> {
       children: [
         const Text(
           'Tindakan Pantas',
-          style: TextStyle(fontWeight: AppTheme.weightSemiBold),
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 12),
         Row(
@@ -380,13 +380,17 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                         child: Column(
                           children: [
                             Container(
-                              width: 46,
-                              height: 46,
+                              width: 60,
+                              height: 60,
                               decoration: BoxDecoration(
-                                color: action.color,
-                                borderRadius: BorderRadius.circular(14),
+                                color: action.color.withValues(alpha: .16),
+                                borderRadius: BorderRadius.circular(20),
                               ),
-                              child: Icon(action.icon, color: Colors.white),
+                              child: Icon(
+                                action.icon,
+                                color: action.color,
+                                size: 28,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -395,7 +399,8 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: AppTheme.fontSizeSmall,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -418,11 +423,11 @@ class _StudentHomeViewState extends State<StudentHomeView> {
       decoration: BoxDecoration(
         color: color ?? AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: AppTheme.cardShadow,
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -444,7 +449,11 @@ class _CurrentBadge extends StatelessWidget {
       ),
       child: const Text(
         'Sekarang',
-        style: TextStyle(fontSize: 10, color: Colors.white),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
       ),
     );
   }

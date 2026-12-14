@@ -1,0 +1,59 @@
+// Uses the analyzer bundled with the selected Flutter SDK; no app dependency.
+// ignore_for_file: deprecated_member_use
+import 'dart:convert';
+import 'dart:io';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
+class Inventory extends RecursiveAstVisitor<void> {
+  Inventory(this.lineAt);
+  final int Function(int) lineAt;
+  final symbols = <Map<String, dynamic>>[];
+  final classes = <Map<String, dynamic>>[];
+  String owner = '';
+  void add(AstNode node, String name, String kind) {
+    symbols.add({'name': owner.isEmpty ? name : '$owner.$name', 'kind': kind,
+      'line': lineAt(node.offset), 'endLine': lineAt(node.end)});
+  }
+  @override void visitClassDeclaration(ClassDeclaration node) {
+    final before = owner;
+    owner = node.name.lexeme;
+    final base = node.extendsClause?.superclass.toSource() ?? '';
+    classes.add({'name': owner, 'base': base, 'line': lineAt(node.offset),
+      'isWidgetOrState': base.startsWith('State<') || base == 'StatelessWidget' || base == 'StatefulWidget'});
+    super.visitClassDeclaration(node);
+    owner = before;
+  }
+  @override void visitExtensionDeclaration(ExtensionDeclaration node) {
+    final before = owner; owner = node.name?.lexeme ?? '<extension>';
+    super.visitExtensionDeclaration(node); owner = before;
+  }
+  @override void visitMethodDeclaration(MethodDeclaration node) {
+    add(node, node.name.lexeme, node.isGetter ? 'getter' : node.isSetter ? 'setter' : 'method');
+    super.visitMethodDeclaration(node);
+  }
+  @override void visitConstructorDeclaration(ConstructorDeclaration node) {
+    add(node, node.name?.lexeme ?? 'new', 'constructor'); super.visitConstructorDeclaration(node);
+  }
+  @override void visitFunctionDeclaration(FunctionDeclaration node) {
+    add(node, node.name.lexeme, 'function'); super.visitFunctionDeclaration(node);
+  }
+  @override void visitFunctionExpression(FunctionExpression node) {
+    if (node.parent is! FunctionDeclaration) add(node, '<closure@${lineAt(node.offset)}>', 'closure');
+    super.visitFunctionExpression(node);
+  }
+}
+void main() {
+  final files = Directory('lib').listSync(recursive: true).whereType<File>()
+    .where((f) => f.path.endsWith('.dart')).toList()..sort((a,b) => a.path.compareTo(b.path));
+  final result = <Map<String,dynamic>>[];
+  for (final file in files) {
+    final parsed = parseString(content: file.readAsStringSync(), path: file.path, throwIfDiagnostics: false);
+    final visitor = Inventory((offset) => parsed.lineInfo.getLocation(offset).lineNumber);
+    parsed.unit.accept(visitor);
+    result.add({'file': file.path, 'classes': visitor.classes, 'symbols': visitor.symbols,
+      'parseDiagnostics': parsed.errors.map((e) => e.toString()).toList()});
+  }
+  stdout.write(jsonEncode(result));
+}

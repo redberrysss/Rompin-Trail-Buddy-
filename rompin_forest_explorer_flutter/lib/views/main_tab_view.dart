@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../services/activity_data_service.dart';
+import '../models/student_activity_progress.dart';
+import '../models/student_discovery.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import 'student/student_home_view.dart';
 import 'student/student_explore_view.dart';
@@ -13,11 +16,25 @@ import 'facilitator/facilitator_activities_view.dart';
 import 'facilitator/facilitator_reports_view.dart';
 import 'facilitator/facilitator_profile_view.dart';
 
+final ValueNotifier<int> mainTabIndexNotifier = ValueNotifier<int>(0);
+
 class MainTabView extends StatefulWidget {
   final String? participantID;
   final String? participantName;
 
-  const MainTabView({super.key, this.participantID, this.participantName});
+  const MainTabView({
+    super.key,
+    this.participantID,
+    this.participantName,
+    this.loadData,
+    this.loadProgress,
+    this.loadDiscoveries,
+    this.loadGroup,
+  });
+  final Future<ActivityDataBundle> Function()? loadData;
+  final Future<Map<int, StudentActivityProgress>> Function()? loadProgress;
+  final Future<StudentDiscoveryResult> Function()? loadDiscoveries;
+  final Future<String?> Function()? loadGroup;
 
   @override
   State<MainTabView> createState() => _MainTabViewState();
@@ -25,6 +42,42 @@ class MainTabView extends StatefulWidget {
 
 class _MainTabViewState extends State<MainTabView> {
   int _currentIndex = 0;
+  final List<Widget?> _studentTabCache = List<Widget?>.filled(5, null);
+  final List<Widget?> _facilitatorTabCache = List<Widget?>.filled(5, null);
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = mainTabIndexNotifier.value.clamp(0, 4);
+    mainTabIndexNotifier.addListener(_syncTabIndex);
+  }
+
+  void _syncTabIndex() {
+    final next = mainTabIndexNotifier.value.clamp(0, 4);
+    if (mounted && _currentIndex != next) {
+      setState(() => _currentIndex = next);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MainTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.participantID != widget.participantID ||
+        oldWidget.participantName != widget.participantName ||
+        oldWidget.loadData != widget.loadData ||
+        oldWidget.loadProgress != widget.loadProgress ||
+        oldWidget.loadDiscoveries != widget.loadDiscoveries ||
+        oldWidget.loadGroup != widget.loadGroup) {
+      _studentTabCache.fillRange(0, 5, null);
+      _facilitatorTabCache.fillRange(0, 5, null);
+    }
+  }
+
+  @override
+  void dispose() {
+    mainTabIndexNotifier.removeListener(_syncTabIndex);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +86,12 @@ class _MainTabViewState extends State<MainTabView> {
 
     return Scaffold(
       backgroundColor: AppTheme.creamBackground,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: isFasilitator ? _facilitatorTabs() : _studentTabs(),
+      body: KeyedSubtree(
+        key: ValueKey('$isFasilitator:${widget.participantID}'),
+        child: IndexedStack(
+          index: _currentIndex,
+          children: isFasilitator ? _lazyFacilitatorTabs() : _lazyStudentTabs(),
+        ),
       ),
       bottomNavigationBar: _floatingTabBar(isFasilitator),
     );
@@ -43,31 +99,69 @@ class _MainTabViewState extends State<MainTabView> {
 
   List<Widget> _facilitatorTabs() {
     return [
-      const FacilitatorDashboardView(),
-      const FacilitatorStudentsView(),
-      const FacilitatorActivitiesView(),
-      const FacilitatorReportsView(),
-      const FacilitatorProfileView(),
+      FacilitatorDashboardView(loadData: widget.loadData),
+      FacilitatorStudentsView(loadData: widget.loadData),
+      FacilitatorActivitiesView(loadData: widget.loadData),
+      FacilitatorReportsView(loadData: widget.loadData),
+      FacilitatorProfileView(loadData: widget.loadData),
     ];
+  }
+
+  List<Widget> _lazyFacilitatorTabs() {
+    final definitions = _facilitatorTabs();
+    _facilitatorTabCache[_currentIndex] ??= definitions[_currentIndex];
+    return List.generate(
+      definitions.length,
+      (index) => _facilitatorTabCache[index] ?? const SizedBox.shrink(),
+    );
   }
 
   List<Widget> _studentTabs() {
     final pid = widget.participantID ?? '';
     final pname = widget.participantName ?? 'Peserta';
     return [
-      StudentHomeView(participantID: pid, participantName: pname),
-      StudentExploreView(participantID: pid),
-      StudentActivitiesView(participantID: pid, participantName: pname),
-      StudentDiscoveriesView(participantID: pid),
-      StudentProfileView(participantID: pid, participantName: pname),
+      StudentHomeView(
+        participantID: pid,
+        participantName: pname,
+        loadProgress: widget.loadProgress,
+      ),
+      StudentExploreView(
+        participantID: pid,
+        loadDiscoveries: widget.loadDiscoveries,
+      ),
+      StudentActivitiesView(
+        participantID: pid,
+        participantName: pname,
+        loadProgress: widget.loadProgress,
+      ),
+      StudentDiscoveriesView(
+        participantID: pid,
+        loadDiscoveries: widget.loadDiscoveries,
+      ),
+      StudentProfileView(
+        participantID: pid,
+        participantName: pname,
+        loadDiscoveries: widget.loadDiscoveries,
+        loadProgress: widget.loadProgress,
+        loadGroup: widget.loadGroup,
+      ),
     ];
+  }
+
+  List<Widget> _lazyStudentTabs() {
+    final definitions = _studentTabs();
+    _studentTabCache[_currentIndex] ??= definitions[_currentIndex];
+    return List.generate(
+      definitions.length,
+      (index) => _studentTabCache[index] ?? const SizedBox.shrink(),
+    );
   }
 
   Widget _floatingTabBar(bool isFasilitator) {
     return AppBottomNavigationBar(
       isFacilitator: isFasilitator,
       currentIndex: _currentIndex,
-      onSelected: (index) => setState(() => _currentIndex = index),
+      onSelected: (index) => mainTabIndexNotifier.value = index,
     );
   }
 }
@@ -106,16 +200,16 @@ class AppBottomNavigationBar extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      minimum: const EdgeInsets.fromLTRB(10, 4, 10, 10),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.95),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+              color: Color(0x1F0F4630),
+              blurRadius: 20,
+              offset: Offset(0, 4),
             ),
           ],
         ),
@@ -138,15 +232,15 @@ class AppBottomNavigationBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      constraints: const BoxConstraints(minHeight: 52),
+                      constraints: const BoxConstraints(minHeight: 58),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 2,
                         vertical: 5,
                       ),
                       decoration: isSelected
                           ? BoxDecoration(
-                              color: selectedColor.withValues(alpha: 0.11),
-                              borderRadius: BorderRadius.circular(16),
+                              color: const Color(0xFFDDF0E4),
+                              borderRadius: BorderRadius.circular(22),
                             )
                           : null,
                       child: Column(
@@ -155,26 +249,29 @@ class AppBottomNavigationBar extends StatelessWidget {
                         children: [
                           Icon(
                             item.icon,
-                            size: isSelected ? 22 : 20,
+                            size: 25,
                             color: isSelected
                                 ? selectedColor
                                 : AppTheme.secondaryText,
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1.1,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? selectedColor
-                                  : AppTheme.secondaryText,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.1,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? selectedColor
+                                    : AppTheme.secondaryText,
+                              ),
                             ),
                           ),
                         ],

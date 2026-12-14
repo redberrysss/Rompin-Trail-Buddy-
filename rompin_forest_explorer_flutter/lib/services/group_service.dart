@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class GroupService {
@@ -13,26 +14,43 @@ class GroupService {
 
   Future<String?> getCurrentGroupCode() async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getString(_groupCodeKey);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return null;
+    // Old global cache entries are restored from the user's cloud profile.
+    return preferences.getString('${_groupCodeKey}_$uid');
   }
 
-  Future<void> _setCurrentGroupCode(String? code) async {
+  Future<void> _setCurrentGroupCode(
+    String? code, {
+    String? expectedUserId,
+  }) async {
     final preferences = await SharedPreferences.getInstance();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || (expectedUserId != null && uid != expectedUserId)) {
+      throw StateError('Sesi akaun telah berubah. Sila log masuk semula.');
+    }
+    final key = '${_groupCodeKey}_$uid';
     if (code == null) {
-      await preferences.remove(_groupCodeKey);
+      await preferences.remove(key);
     } else {
-      await preferences.setString(_groupCodeKey, code);
+      await preferences.setString(key, code);
     }
   }
 
   Future<String?> restoreGroupForUser(String userId) async {
+    if (FirebaseAuth.instance.currentUser?.uid != userId) {
+      throw StateError('Sesi akaun telah berubah.');
+    }
     final savedCode = await getCurrentGroupCode();
+    if (FirebaseAuth.instance.currentUser?.uid != userId) {
+      throw StateError('Sesi akaun telah berubah.');
+    }
     if (savedCode != null && savedCode.isNotEmpty) return savedCode;
 
     final userDocument = await _firestore.collection('users').doc(userId).get();
     final profileCode = userDocument.data()?['groupCode']?.toString().trim();
     if (profileCode != null && profileCode.isNotEmpty) {
-      await _setCurrentGroupCode(profileCode);
+      await _setCurrentGroupCode(profileCode, expectedUserId: userId);
       return profileCode;
     }
 
@@ -50,7 +68,7 @@ class GroupService {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }
-    await _setCurrentGroupCode(code);
+    await _setCurrentGroupCode(code, expectedUserId: userId);
     return code;
   }
 
@@ -84,7 +102,7 @@ class GroupService {
       'groupCode': code,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
-    await _setCurrentGroupCode(code);
+    await _setCurrentGroupCode(code, expectedUserId: facilitatorId);
     return code;
   }
 
@@ -95,6 +113,9 @@ class GroupService {
     required String role,
   }) async {
     final normalizedCode = code.trim().toUpperCase();
+    if (normalizedCode.isEmpty || normalizedCode.contains('/')) {
+      throw StateError('Kod kumpulan tidak sah.');
+    }
     final group = _firestore.collection('groups').doc(normalizedCode);
     if (!(await group.get()).exists) {
       throw StateError('Kumpulan tidak dijumpai. Pastikan kod kumpulan betul.');
@@ -118,7 +139,7 @@ class GroupService {
         'updatedAt': FieldValue.serverTimestamp(),
       });
     }
-    await _setCurrentGroupCode(normalizedCode);
+    await _setCurrentGroupCode(normalizedCode, expectedUserId: userId);
   }
 
   Future<void> leaveGroup() => _setCurrentGroupCode(null);

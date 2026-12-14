@@ -23,8 +23,6 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
   void _handleReset(AuthViewModel authVM) {
     final email = _emailController.text.trim();
 
-    print('[ForgotPasswordView] handleReset: email=$email');
-
     if (email.isEmpty) {
       authVM.setValidationError('Sila masukkan alamat e-mel.');
       return;
@@ -33,15 +31,12 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
     authVM.resetPassword(email).then((success) {
       if (success && mounted) {
         setState(() => _emailSent = true);
-        print('[ForgotPasswordView] reset email sent');
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    print('[ForgotPasswordView] build');
-
     return Consumer<AuthViewModel>(
       builder: (context, authVM, _) {
         return Scaffold(

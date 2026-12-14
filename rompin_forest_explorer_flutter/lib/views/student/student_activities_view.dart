@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/student_activity_progress.dart';
 import '../../services/activity_data_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/forest_art.dart';
 import '../activities/activity1_nature_walk_view.dart';
 import '../activities/activity2_sensory_view.dart';
 import '../activities/activity3_treasure_hunt_view.dart';
@@ -11,6 +12,7 @@ import '../activities/activity4_nature_art_view.dart';
 class StudentActivitiesView extends StatefulWidget {
   const StudentActivitiesView({
     super.key,
+    this.loadProgress,
     required this.participantID,
     this.participantName = 'Peserta',
   });
@@ -18,6 +20,7 @@ class StudentActivitiesView extends StatefulWidget {
   final String participantID;
   final String participantName;
 
+  final Future<Map<int, StudentActivityProgress>> Function()? loadProgress;
   @override
   State<StudentActivitiesView> createState() => _StudentActivitiesViewState();
 }
@@ -77,9 +80,11 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
       _errorMessage = null;
     });
     try {
-      final progress = await ActivityDataService.instance.loadStudentProgress(
-        widget.participantID,
-      );
+      final progress =
+          await (widget.loadProgress?.call() ??
+              ActivityDataService.instance.loadStudentProgress(
+                widget.participantID,
+              ));
       if (!mounted) return;
       setState(() {
         _progress = progress;
@@ -163,7 +168,7 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
                   ),
                 )
               else if (_errorMessage != null)
-                SliverFillRemaining(child: _buildError())
+                SliverFillRemaining(hasScrollBody: false, child: _buildError())
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
@@ -172,7 +177,7 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
                       crossAxisCount: textScale > 1.5 ? 1 : 2,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      mainAxisExtent: textScale > 1.5 ? 245 : 225,
+                      mainAxisExtent: 240 + (textScale - 1).clamp(0, 3) * 180,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) =>
@@ -189,31 +194,23 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBackground,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
-      child: const Column(
+    return const ForestBanner(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.rectangle_outlined, size: 36, color: AppTheme.forestGreen),
-          SizedBox(height: 8),
           Text(
             'Aktiviti Eksplorasi',
-            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: AppTheme.fontSizeHeadline,
-              fontWeight: AppTheme.weightSemiBold,
-              color: AppTheme.onSurface,
+              fontSize: 24,
+              height: 1.15,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
             ),
           ),
-          SizedBox(height: 4),
+          SizedBox(height: 6),
           Text(
             'Lengkapkan aktiviti mengikut turutan untuk menjadi Nature Master!',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppTheme.secondaryText),
+            style: TextStyle(fontSize: 16, color: Colors.white),
           ),
         ],
       ),
@@ -247,9 +244,13 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
     final completed = _progress[activity.number]?.isCompleted == true;
     final unlocked = _isUnlocked(activity.number);
     return Material(
-      color: AppTheme.cardBackground,
+      color: unlocked
+          ? Color.alphaBlend(
+              activity.color.withValues(alpha: .12),
+              Colors.white,
+            )
+          : const Color(0xFFEDF1EA),
       borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      elevation: unlocked ? 1 : 0,
       child: InkWell(
         onTap: () => _openActivity(activity),
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
@@ -260,7 +261,13 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(activity.emoji, style: const TextStyle(fontSize: 40)),
+                  Opacity(
+                    opacity: unlocked ? 1 : .45,
+                    child: Text(
+                      activity.emoji,
+                      style: const TextStyle(fontSize: 48),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     activity.title,
@@ -268,7 +275,9 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontWeight: AppTheme.weightSemiBold,
+                      fontSize: 16,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
                       color: AppTheme.onSurface,
                     ),
                   ),
@@ -286,16 +295,17 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
                   const SizedBox(height: 12),
                   LinearProgressIndicator(
                     value: progress,
-                    minHeight: 6,
+                    minHeight: 8,
                     color: activity.color,
-                    backgroundColor: AppTheme.dividerColor,
+                    backgroundColor: Colors.white,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     completed ? 'Selesai' : '${(progress * 100).round()}%',
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeSmall,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                       color: completed ? AppTheme.successGreen : activity.color,
                     ),
                   ),
@@ -303,18 +313,17 @@ class _StudentActivitiesViewState extends State<StudentActivitiesView> {
               ),
             ),
             if (!unlocked)
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.lock,
-                      size: 34,
-                      color: AppTheme.secondaryText,
-                    ),
+              const Positioned(
+                top: 10,
+                right: 10,
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: AppTheme.dividerColor,
+                  child: Icon(
+                    Icons.lock_rounded,
+                    size: 18,
+                    color: AppTheme.secondaryText,
+                    semanticLabel: 'Dikunci',
                   ),
                 ),
               ),

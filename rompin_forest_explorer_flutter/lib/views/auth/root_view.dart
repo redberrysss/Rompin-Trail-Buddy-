@@ -13,10 +13,6 @@ class RootView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AuthViewModel>(
       builder: (context, authVM, _) {
-        print(
-          '[RootView] authState=${authVM.authState} role=${authVM.userRole} selectedRole=${authVM.selectedRole}',
-        );
-
         switch (authVM.authState) {
           case AuthState.loading:
             return const Scaffold(
@@ -52,7 +48,6 @@ class RootView extends StatelessWidget {
             }
             return RoleSelectionView(
               onSelectRole: (role) {
-                print('[RootView] role selected: "$role"');
                 authVM.selectedRole = role;
               },
             );
@@ -63,6 +58,7 @@ class RootView extends StatelessWidget {
             final isFac = authVM.isFasilitator;
 
             return MainTabView(
+              key: ValueKey('${authVM.user?.uid}:${authVM.userRole}'),
               participantID: isFac ? null : pid,
               participantName: isFac ? null : pname,
             );
