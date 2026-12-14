@@ -48,21 +48,18 @@ export default function Download() {
     { step: 3, title: 'Allow Installation', desc: 'If prompted, go to Settings and allow installation from your browser or file manager. This is a standard Android security step.' },
     { step: 4, title: 'Install the App', desc: 'Tap "Install" on the installation screen and wait for the process to complete. This usually takes less than a minute.' },
     { step: 5, title: 'Open Rompin Forest Explorer', desc: 'Tap "Open" once installation is complete, or find the app icon on your home screen or app drawer.' },
-    { step: 6, title: 'Register or Log In', desc: 'Create a new account or log in with your existing credentials. Facilitators and administrators will need to be registered by a programme coordinator.' },
+    { step: 6, title: 'Register or Log In', desc: 'Create a new account or log in with your existing credentials.' },
   ]
 
   const versionChanges = [
-    'Initial release of Rompin Forest Explorer',
-    'Nature Walk guided activity with step-by-step instructions',
-    'Animal Observation activity with identification cards',
-    'Plant Observation activity with visual prompts',
-    'Photo capture and observation gallery',
-    'Facilitator dashboard with student progress tracking',
-    'Administrator panel for user and programme management',
-    'Firebase cloud storage for observations and images',
-    'Role-based login system for students, facilitators, and administrators',
-    'Activity badges and achievement system',
-    'Visual schedules and autism-friendly navigation',
+    'A calmer new look across every screen, with larger text and buttons',
+    'Four guided activities: Nature Walk, Sensory Activity, Nature Treasure Hunt and Nature Art',
+    'Nature photo capture with on-device suggestions that you confirm yourself',
+    'Digital collage and physical craft options in Nature Art',
+    'Activity progress is saved so it can be continued later',
+    'Group codes that connect participants with their facilitator',
+    'Facilitator dashboard, participant details and reports',
+    'Password reset and account deletion inside the app',
   ]
 
   const troubleshooting = [
@@ -123,16 +120,16 @@ export default function Download() {
                 </p>
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs text-muted mb-6">
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
-                    Version 1.0.0
+                    Version 1.1.0
                   </span>
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
-                    ~85 MB
+                    ~80 MB
                   </span>
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark">
                     Android 8.0+
                   </span>
                   <span className="bg-white px-3 py-1 rounded-full border border-cream-dark flex items-center gap-1">
-                    <Calendar className="w-3 h-3" /> Released Jul 2026
+                    <Calendar className="w-3 h-3" /> Released Dec 2026
                   </span>
                 </div>
                 <a
@@ -213,10 +210,10 @@ export default function Download() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <h2 className="text-3xl md:text-4xl font-black text-forest-dark mb-4">
-              Version 1.0.0 Release Notes
+              Version 1.1.0 Release Notes
             </h2>
             <p className="text-lg text-muted">
-              The initial release of Rompin Forest Explorer brings all core features to life.
+              A redesigned app with four complete guided activities.
             </p>
           </div>
           <motion.div
@@ -228,9 +225,9 @@ export default function Download() {
           >
             <div className="flex items-center gap-3 mb-6">
               <span className="bg-forest text-white text-xs font-bold px-3 py-1 rounded-full">
-                v1.0.0
+                v1.1.0
               </span>
-              <span className="text-sm text-muted">Initial Release</span>
+              <span className="text-sm text-muted">December 2026 update</span>
             </div>
             <ul className="space-y-3">
               {versionChanges.map((change, i) => (
