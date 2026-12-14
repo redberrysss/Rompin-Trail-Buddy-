@@ -38,6 +38,9 @@ struct Activity3TreasureHuntView: View {
                 }
             }
         }
+        .onAppear {
+            viewModel.startSession(participantID: participantID, context: modelContext)
+        }
         .sheet(isPresented: $showCamera) {
             CameraCaptureView(image: Binding(
                 get: { viewModel.capturedImage },

@@ -1,15 +1,46 @@
 import SwiftUI
 import SwiftData
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 struct FacilitatorStudentsView: View {
     @Query private var participants: [Participant]
     @Query private var sessions: [ActivitySession]
     @State private var searchText = ""
+    @State private var cloudParticipants: [FSParticipant] = []
+    @State private var cloudSessions: [FSSession] = []
+
+    private var allParticipants: [Participant] {
+        var seen = Set(participants.map { $0.id })
+        var result = participants
+
+        for cp in cloudParticipants {
+            if let cpId = cp.id, let uuid = UUID(uuidString: cpId), !seen.contains(uuid) {
+                seen.insert(uuid)
+                let p = Participant(name: cp.name)
+                p.id = uuid
+                result.append(p)
+            }
+        }
+
+        for cs in cloudSessions {
+            if let pid = UUID(uuidString: cs.participantId), !seen.contains(pid) {
+                seen.insert(pid)
+                let p = Participant(name: "Peserta")
+                p.id = pid
+                result.append(p)
+            }
+        }
+
+        return result
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                if participants.isEmpty {
+                if allParticipants.isEmpty {
                     emptyState
                 } else {
                     ForEach(filteredParticipants) { participant in
@@ -26,11 +57,35 @@ struct FacilitatorStudentsView: View {
             .background(AppTheme.creamBackground.ignoresSafeArea())
             .scrollContentBackground(.hidden)
         }
+        .task {
+            await loadCloudParticipants()
+        }
+    }
+
+    private func loadCloudParticipants() async {
+        if let groupCode = GroupService.shared.currentGroupCode {
+            do {
+                let gs = GroupService.shared
+                async let p = gs.fetchGroupParticipants(code: groupCode)
+                async let s = gs.fetchGroupSessions(code: groupCode)
+                cloudParticipants = try await p
+                cloudSessions = try await s
+                return
+            } catch {}
+        }
+        guard let userId = AuthenticationService.shared.currentUser?.uid else { return }
+        do {
+            let fs = FirebaseDataService.shared
+            async let participants = fs.fetchParticipants(for: userId)
+            async let sessions = fs.fetchAllSessions(for: userId)
+            cloudParticipants = try await participants
+            cloudSessions = try await sessions
+        } catch {}
     }
 
     private var filteredParticipants: [Participant] {
-        if searchText.isEmpty { return participants }
-        return participants.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        if searchText.isEmpty { return allParticipants }
+        return allParticipants.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
 
     private var emptyState: some View {
@@ -52,10 +107,11 @@ struct FacilitatorStudentsView: View {
     }
 
     private func studentRow(_ participant: Participant) -> some View {
-        let participantSessions = sessions.filter { $0.participantID == participant.id }
-        let completedSessions = participantSessions.filter { $0.isCompleted }.count
-        let totalSessions = participantSessions.count
-        let score = totalSessions > 0 ? (participantSessions.reduce(0.0) { $0 + $1.progress } / Double(totalSessions)) * 100 : 0
+        let localSessions = sessions.filter { $0.participantID == participant.id }
+        let cloudParticipantSessions = cloudSessions.filter { $0.participantId == participant.id.uuidString }
+        let completedSessions = localSessions.filter { $0.isCompleted }.count + cloudParticipantSessions.filter { $0.isCompleted }.count
+        let totalSessions = localSessions.count + cloudParticipantSessions.count
+        let score = totalSessions > 0 ? ((localSessions.reduce(0.0) { $0 + $1.progress } + cloudParticipantSessions.reduce(0.0) { $0 + $1.progress }) / Double(totalSessions)) * 100 : 0
 
         return HStack(spacing: 14) {
             ZStack {

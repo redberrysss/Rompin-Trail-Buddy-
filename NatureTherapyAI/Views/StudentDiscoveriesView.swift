@@ -55,7 +55,7 @@ struct DiscoveryCardView: View {
                     .fill(AppTheme.lightGreen.opacity(0.2))
                     .aspectRatio(1, contentMode: .fit)
 
-                if let path = record.imagePath, let uiImage = UIImage(contentsOfFile: path) {
+                if let path = record.imagePath, let uiImage = ImageStorageService.shared.loadImage(at: path) {
                     Image(uiImage: uiImage)
                         .resizable()
                         .scaledToFill()

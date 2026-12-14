@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 import OSLog
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 @MainActor
 final class Activity4ViewModel: ObservableObject {
     struct GalleryItem: Identifiable {
@@ -55,9 +59,14 @@ final class Activity4ViewModel: ObservableObject {
     init() {}
 
     func startSession(participantID: UUID, context: ModelContext) {
+        guard sessionID == nil else { return }
         self.participantID = participantID
         loadPhotos(context: context)
         loadArtworks(context: context)
+        if let existing = DatabaseService.shared.fetchActiveSession(participantID: participantID, activityNumber: 4, context: context) {
+            sessionID = existing.id
+            return
+        }
         let session = DatabaseService.shared.createSession(participantID: participantID, activityNumber: 4, context: context)
         sessionID = session.id
     }
@@ -234,7 +243,7 @@ final class Activity4ViewModel: ObservableObject {
 
         let finalTitle = title.trimmingCharacters(in: .whitespaces).isEmpty ? "Karya Seni" : title
         let sourceIDs = canvasImages.map(\.imagePath)
-        let _ = DatabaseService.shared.saveArtwork(
+        let artworkRecord = DatabaseService.shared.saveArtwork(
             participantID: pid,
             sessionID: sid,
             title: finalTitle,
@@ -243,6 +252,18 @@ final class Activity4ViewModel: ObservableObject {
             artworkType: "digital",
             context: context
         )
+
+        Task { @MainActor in
+            try? await FirebaseDataService.shared.uploadArtworkRecord(
+                participantId: pid.uuidString,
+                sessionId: sid.uuidString,
+                title: finalTitle,
+                artworkImage: artworkImage,
+                artworkImagePath: savedPath,
+                sourceImageIds: sourceIDs,
+                artworkType: "digital"
+            )
+        }
 
         loadArtworks(context: context)
         isProcessing = false
@@ -258,15 +279,29 @@ final class Activity4ViewModel: ObservableObject {
             errorMessage = "Gambar gagal disimpan."
             return
         }
+        let finalTitle = title.isEmpty ? "Karya Fizikal" : title
         let _ = DatabaseService.shared.saveArtwork(
             participantID: pid,
             sessionID: sid,
-            title: title.isEmpty ? "Karya Fizikal" : title,
+            title: finalTitle,
             artworkImagePath: savedPath,
             sourceImageIDs: [],
             artworkType: "physical",
             context: context
         )
+
+        Task { @MainActor in
+try? await FirebaseDataService.shared.uploadArtworkRecord(
+                participantId: pid.uuidString,
+                sessionId: sid.uuidString,
+                title: finalTitle,
+                artworkImage: image,
+                artworkImagePath: savedPath,
+                sourceImageIds: [],
+                artworkType: "physical"
+            )
+        }
+
         loadArtworks(context: context)
         showPhysicalMode = false
         progress = 1.0
@@ -283,6 +318,18 @@ final class Activity4ViewModel: ObservableObject {
         if let session = try? context.fetch(descriptor).first {
             DatabaseService.shared.completeSession(session, context: context)
         }
+
+        Task {
+            try? await FirebaseDataService.shared.uploadSession(
+                participantId: (participantID ?? UUID()).uuidString,
+                activityNumber: 4,
+                startedAt: Date(),
+                completedAt: Date(),
+                isCompleted: true,
+                progress: 1.0
+            )
+        }
+
         progress = 1.0
     }
 

@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 import OSLog
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 @MainActor
 final class Activity1ViewModel: ObservableObject {
     struct ObservationItem: Identifiable {
@@ -63,7 +67,12 @@ final class Activity1ViewModel: ObservableObject {
     }
 
     func startSession(participantID: UUID, context: ModelContext) {
+        guard sessionID == nil else { return }
         self.participantID = participantID
+        if let existing = DatabaseService.shared.fetchActiveSession(participantID: participantID, activityNumber: 1, context: context) {
+            sessionID = existing.id
+            return
+        }
         let session = DatabaseService.shared.createSession(participantID: participantID, activityNumber: 1, context: context)
         sessionID = session.id
     }
@@ -204,6 +213,7 @@ final class Activity1ViewModel: ObservableObject {
             return
         }
         saveAllObservations(context: context)
+        Task { await uploadAllToFirebase() }
         if let session = DatabaseService.shared.fetchActiveSession(
             participantID: participantID ?? UUID(),
             activityNumber: 1,
@@ -220,6 +230,49 @@ final class Activity1ViewModel: ObservableObject {
         }
         progress = 1.0
         showCompletion = true
+    }
+
+    func uploadAllToFirebase() async {
+        #if canImport(FirebaseFirestore) && canImport(FirebaseStorage)
+        let fs = FirebaseDataService.shared
+        let pid = (participantID ?? UUID()).uuidString
+        let sid = (sessionID ?? UUID()).uuidString
+
+        do {
+            try await fs.uploadSession(
+                participantId: pid,
+                activityNumber: 1,
+                startedAt: Date(),
+                completedAt: Date(),
+                isCompleted: true,
+                progress: 1.0
+            )
+        } catch {
+            logger.error("Failed to upload session: \(error.localizedDescription)")
+        }
+
+        for item in items {
+            guard item.isCompleted else { continue }
+            let image = item.imagePath.flatMap { ImageStorageService.shared.loadImage(at: $0) }
+            do {
+                try await fs.uploadObservation(
+                    participantId: pid,
+                    sessionId: sid,
+                    category: item.category,
+                    objectName: item.name,
+                    detectedLabel: item.detectedLabel,
+                    confidence: item.confidence,
+                    ocrText: item.ocrText,
+                    imagePath: item.imagePath,
+                    image: image,
+                    isConfirmed: item.isConfirmed,
+                    isSkipped: false
+                )
+            } catch {
+                logger.error("Failed to upload observation '\(item.name)': \(error.localizedDescription)")
+            }
+        }
+        #endif
     }
 
     func resetActivity() {

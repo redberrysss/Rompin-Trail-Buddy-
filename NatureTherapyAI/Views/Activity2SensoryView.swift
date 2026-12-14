@@ -70,6 +70,9 @@ struct Activity2SensoryView: View {
                 }
             }
         }
+        .onAppear {
+            viewModel.startSession(participantID: participantID, context: modelContext)
+        }
         .sheet(isPresented: $showCamera) {
             CameraCaptureView(image: $tempCapturedImage)
                 .ignoresSafeArea()

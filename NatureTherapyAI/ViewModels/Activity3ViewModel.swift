@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 import OSLog
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 @MainActor
 final class Activity3ViewModel: ObservableObject {
     struct TreasureItem: Identifiable {
@@ -83,7 +87,12 @@ final class Activity3ViewModel: ObservableObject {
     }
 
     func startSession(participantID: UUID, context: ModelContext) {
+        guard sessionID == nil else { return }
         self.participantID = participantID
+        if let existing = DatabaseService.shared.fetchActiveSession(participantID: participantID, activityNumber: 3, context: context) {
+            sessionID = existing.id
+            return
+        }
         let session = DatabaseService.shared.createSession(participantID: participantID, activityNumber: 3, context: context)
         sessionID = session.id
     }
@@ -161,6 +170,7 @@ final class Activity3ViewModel: ObservableObject {
             return
         }
         saveAllRecords(context: context)
+        Task { await uploadAllToFirebase() }
         let descriptor = FetchDescriptor<ActivitySession>(
             predicate: #Predicate { $0.id == sid }
         )
@@ -169,6 +179,43 @@ final class Activity3ViewModel: ObservableObject {
         }
         progress = 1.0
         showCompletion = true
+    }
+
+    func uploadAllToFirebase() async {
+        let fs = FirebaseDataService.shared
+        let pid = (participantID ?? UUID()).uuidString
+        let sid = (sessionID ?? UUID()).uuidString
+
+        do {
+            try await fs.uploadSession(
+                participantId: pid,
+                activityNumber: 3,
+                startedAt: Date(),
+                completedAt: Date(),
+                isCompleted: true,
+                progress: 1.0
+            )
+        } catch {
+            logger.error("Failed to upload session: \(error.localizedDescription)")
+        }
+
+        for item in items {
+            guard item.isFound || item.isSkipped else { continue }
+            let image = item.imagePath.flatMap { ImageStorageService.shared.loadImage(at: $0) }
+            do {
+                try await fs.uploadTreasureRecord(
+                    participantId: pid,
+                    sessionId: sid,
+                    itemName: item.name,
+                    imagePath: item.imagePath,
+                    image: image,
+                    isFound: item.isFound,
+                    isSkipped: item.isSkipped
+                )
+            } catch {
+                logger.error("Failed to upload treasure '\(item.name)': \(error.localizedDescription)")
+            }
+        }
     }
 
     func resetActivity() {

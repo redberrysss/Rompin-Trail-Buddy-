@@ -7,6 +7,15 @@ import FirebaseCore
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         FirebaseApp.configure()
+
+        if let app = FirebaseApp.app() {
+            print("========== FIREBASE CONFIG ==========")
+            print("Firebase project ID:", app.options.projectID ?? "nil")
+            print("Firebase bundle ID:", app.options.bundleID ?? "nil")
+            print("Firebase Google App ID:", app.options.googleAppID ?? "nil")
+            print("======================================")
+        }
+
         return true
     }
 }

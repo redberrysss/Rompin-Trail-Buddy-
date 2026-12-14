@@ -1,6 +1,9 @@
 import SwiftUI
 import OSLog
 
+#if canImport(FirebaseCore)
+import FirebaseCore
+#endif
 #if canImport(FirebaseAuth)
 import FirebaseAuth
 #endif
@@ -21,20 +24,50 @@ final class AuthenticationViewModel {
     var currentUserName: String?
     var currentUserEmail: String?
 
-    var userRole: String = "student"
-    var selectedRole: String = "student"
+    var userRole: String = "pelajar"
+    var selectedRole: String = "pelajar"
+
+    var participantID: UUID {
+        if let stored = UserDefaults.standard.string(forKey: "participantID"),
+           let uuid = UUID(uuidString: stored) {
+            return uuid
+        }
+        let uuid = UUID()
+        UserDefaults.standard.set(uuid.uuidString, forKey: "participantID")
+        return uuid
+    }
 
     var email = ""
     var password = ""
     var confirmPassword = ""
     var fullName = ""
     var agreeToPrivacy = false
+    var pendingGroupCode = ""
 
     var isLoading = false
     var errorMessage: String?
 
     private var authStateHandler: Any?
     private var isSigningIn = false
+
+    static func normalizeRole(_ role: String) -> String {
+        let cleaned = role
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "")
+            .replacingOccurrences(of: "-", with: "")
+            .replacingOccurrences(of: " ", with: "")
+
+        switch cleaned {
+        case "fasilitator", "facilitator",
+             "fasilitatoruser", "facilitatoruser":
+            return "fasilitator"
+        case "pelajar", "student", "pelajaruser", "studentuser":
+            return "pelajar"
+        default:
+            return ""
+        }
+    }
 
     init() {
         #if canImport(FirebaseAuth)
@@ -47,18 +80,18 @@ final class AuthenticationViewModel {
                 self.currentUserEmail = user.email
 
                 if wasLoading {
-                    // App launch with existing session
                     Task {
-                        await self.fetchRole()
+                        await self.fetchRole(isInitialLoad: true)
                         if self.authState == .loading {
                             self.authState = .authenticated
                         }
+                        if let uid = self.currentUserID, GroupService.shared.currentGroupCode == nil {
+                            await GroupService.shared.restoreGroupForUser(userId: uid)
+                        }
                     }
                 }
-                // During signIn/register, authState is set manually after validation
             } else {
                 self.clearAuthState()
-                self.authState = .unauthenticated
             }
         }
         #else
@@ -66,22 +99,83 @@ final class AuthenticationViewModel {
         #endif
     }
 
-    func fetchRole() async {
-        guard let uid = currentUserID else { return }
+    func fetchRole(isInitialLoad: Bool = false) async {
+        guard let uid = currentUserID else {
+            print("[AuthVM] fetchRole called with nil currentUserID")
+            if isInitialLoad {
+                print("[AuthVM] Initial load: no UID, signing out stale session")
+                try? authService.signOut()
+            }
+            authState = .unauthenticated
+            return
+        }
+
+        print("========== FETCH ROLE ==========")
+        print("isInitialLoad:", isInitialLoad)
+        print("UID:", uid)
+
         do {
-            if let role = try await authService.fetchUserRole(uid: uid) {
-                userRole = role
-                logger.info("Fetched role from Firestore: \(role)")
+            if let rawRole = try await authService.fetchUserRole(uid: uid) {
+                let normalized = Self.normalizeRole(rawRole)
+                print("Raw role: '\(rawRole)'")
+                print("Normalized role: '\(normalized)'")
+                userRole = normalized
+
+                if normalized.isEmpty {
+                    print("WARNING: normalizeRole returned empty for '\(rawRole)'")
+                    logger.warning("Unrecognized role value '\(rawRole)' for user \(uid)")
+                    if isInitialLoad {
+                        print("Initial load: role unparseable, signing out stale session")
+                        try? authService.signOut()
+                        clearAuthState()
+                    } else {
+                        errorMessage = "Peranan akaun tidak sah. Sila hubungi pentadbir."
+                        authState = .unauthenticated
+                    }
+                } else {
+                    logger.info("Fetched role: raw='\(rawRole)' normalized='\(normalized)'")
+                    print("Role fetched successfully: '\(normalized)'")
+                }
             } else {
+                print("ERROR: No profile found in Firestore for UID: \(uid)")
                 logger.warning("No role found in Firestore for user \(uid)")
-                errorMessage = "Profil pengguna tidak dijumpai. Sila hubungi fasilitator."
-                authState = .unauthenticated
+                if isInitialLoad {
+                    print("Initial load: no profile, signing out stale session")
+                    try? authService.signOut()
+                    clearAuthState()
+                } else {
+                    errorMessage = "Maklumat akaun tidak dijumpai dalam pangkalan data. Sila hubungi pentadbir."
+                    authState = .unauthenticated
+                }
             }
         } catch {
+            let nsError = error as NSError
+            print("ERROR: fetchUserRole threw exception")
+            print("Error domain:", nsError.domain)
+            print("Error code:", nsError.code)
+            print("Error description:", nsError.localizedDescription)
             logger.error("Failed to fetch role: \(error.localizedDescription)")
-            errorMessage = "Gagal mendapatkan peranan pengguna."
-            authState = .unauthenticated
+
+            if isInitialLoad {
+                print("Initial load: Firestore error, signing out stale session")
+                try? authService.signOut()
+                clearAuthState()
+            } else {
+                if nsError.domain == "FIRFirestoreErrorDomain" || nsError.domain == "com.google.firestore" {
+                    if nsError.code == 7 {
+                        errorMessage = "Akses ke maklumat akaun ditolak oleh Firebase. Sila semak peraturan pangkalan data."
+                    } else if nsError.code == 14 {
+                        errorMessage = "Sambungan internet bermasalah. Sila cuba lagi."
+                    } else {
+                        errorMessage = "Gagal mendapatkan peranan pengguna."
+                    }
+                } else {
+                    errorMessage = "Gagal mendapatkan peranan pengguna."
+                }
+                authState = .unauthenticated
+            }
         }
+        print("=================================")
     }
 
     func signIn() async {
@@ -94,48 +188,111 @@ final class AuthenticationViewModel {
             return
         }
 
+        let intendedRole = selectedRole
+
         isLoading = true
         errorMessage = nil
         isSigningIn = true
 
-        do {
-            try await authService.signIn(email: email, password: password)
+        print("========== LOGIN START ==========")
+        print("Selected role before auth:", intendedRole)
+        print("Email used:", email)
+        print("Firebase project ID:", FirebaseApp.app()?.options.projectID ?? "nil")
 
-            // Wait for auth listener to populate currentUserID
+        do {
+            let authResult = try await authService.signIn(email: email, password: password)
+
+            print("Firebase Auth success: true")
+            #if canImport(FirebaseAuth)
+            print("Authenticated UID:", authResult.uid)
+            print("Authenticated email:", authResult.email ?? "nil")
+            #endif
+
             var waited = 0
             while currentUserID == nil && waited < 20 {
                 try? await Task.sleep(nanoseconds: 100_000_000)
                 waited += 1
             }
 
+            print("currentUserID after wait:", currentUserID ?? "nil")
+
             guard currentUserID != nil else {
+                print("ERROR: currentUserID still nil after sign-in")
+                try? authService.signOut()
                 errorMessage = "Gagal mengesahkan identiti pengguna."
                 isLoading = false
                 isSigningIn = false
                 authState = .unauthenticated
+                print("===================================")
                 return
             }
 
-            // Fetch role from Firestore
-            await fetchRole()
+            await fetchRole(isInitialLoad: false)
 
-            guard userRole == selectedRole else {
-                let correctRole = userRole == "student" ? "Peserta" : "Fasilitator"
-                errorMessage = "Akaun ini didaftarkan sebagai \(correctRole). Sila pilih \(correctRole) untuk log masuk."
+            let afterUserRole = userRole
+            let afterError = errorMessage
+            print("After fetchRole: userRole='\(afterUserRole)' intendedRole='\(intendedRole)' errorMessage='\(afterError ?? "nil")'")
+
+            if errorMessage != nil {
+                print("LOGIN FAILED: profile error — signing out Firebase Auth")
                 try? authService.signOut()
-                clearAuthState()
+                currentUserID = nil
+                currentUserName = nil
+                currentUserEmail = nil
+                userRole = "pelajar"
+                authState = .unauthenticated
                 isLoading = false
                 isSigningIn = false
+                print("===================================")
                 return
             }
 
-            // All validation passed - now set authenticated
+            let normalizedIntended = Self.normalizeRole(intendedRole)
+            let normalizedUser = Self.normalizeRole(userRole)
+
+            print("normalizedIntended='\(normalizedIntended)'")
+            print("normalizedUser='\(normalizedUser)'")
+            print("Roles match:", normalizedUser == normalizedIntended)
+
+            guard normalizedUser == normalizedIntended else {
+                try? authService.signOut()
+                currentUserID = nil
+                currentUserName = nil
+                currentUserEmail = nil
+                userRole = "pelajar"
+                authState = .unauthenticated
+
+                if normalizedUser == "fasilitator" {
+                    errorMessage = "Akaun ini didaftarkan sebagai fasilitator. Sila log masuk melalui bahagian fasilitator."
+                } else if normalizedUser == "pelajar" {
+                    errorMessage = "Akaun ini didaftarkan sebagai pelajar. Sila log masuk melalui bahagian pelajar."
+                } else {
+                    errorMessage = "Peranan akaun tidak sah. Sila hubungi pentadbir."
+                }
+                print("LOGIN FAILED: Role mismatch intended='\(normalizedIntended)' actual='\(normalizedUser)'")
+                isLoading = false
+                isSigningIn = false
+                print("===================================")
+                return
+            }
+
+            print("LOGIN SUCCESS: Role match! Setting selectedRole=\(normalizedUser)")
+            selectedRole = normalizedUser
             clearForm()
+
+            if GroupService.shared.currentGroupCode == nil, let uid = currentUserID {
+                await GroupService.shared.restoreGroupForUser(userId: uid)
+            }
+
             authState = .authenticated
+            print("Navigation destination: dashboard")
+            print("===================================")
         } catch {
-            errorMessage = authService.mapFirebaseError(error)
-            logger.error("Sign in failed: \(error.localizedDescription)")
+            let mappedError = authService.mapFirebaseError(error)
+            print("LOGIN FAILED: Firebase auth error:", mappedError)
+            errorMessage = mappedError
             authState = .unauthenticated
+            print("===================================")
         }
         isLoading = false
         isSigningIn = false
@@ -167,35 +324,81 @@ final class AuthenticationViewModel {
         errorMessage = nil
         isSigningIn = true
 
-        do {
-            try await authService.register(fullName: fullName, email: email, password: password, role: selectedRole)
+        let normalizedSelected = Self.normalizeRole(selectedRole)
+        print("========== REGISTER START ==========")
+        print("Selected role:", selectedRole, "→ normalized:", normalizedSelected)
+        print("Email:", email)
+        print("Full name:", fullName)
+        print("Firebase project ID:", FirebaseApp.app()?.options.projectID ?? "nil")
 
-            // Wait for auth listener to populate currentUserID
+        do {
+            let authResult = try await authService.register(
+                fullName: fullName,
+                email: email,
+                password: password,
+                role: normalizedSelected
+            )
+
+            print("Firebase Auth create user success: true")
+            #if canImport(FirebaseAuth)
+            print("New UID:", authResult.uid)
+            print("New email:", authResult.email ?? "nil")
+            #endif
+
             var waited = 0
             while currentUserID == nil && waited < 20 {
                 try? await Task.sleep(nanoseconds: 100_000_000)
                 waited += 1
             }
+            print("currentUserID after wait:", currentUserID ?? "nil")
 
-            // Wait a bit more for Firestore profile to propagate
             try? await Task.sleep(nanoseconds: 500_000_000)
 
-            // Verify role was saved
             if let uid = currentUserID {
+                print("Verifying profile at users/\(uid)")
                 if let savedRole = try? await authService.fetchUserRole(uid: uid) {
-                    userRole = savedRole
-                    logger.info("Registration complete, role: \(savedRole)")
+                    let regNormalized = Self.normalizeRole(savedRole)
+                    userRole = regNormalized
+                    print("Profile verified — role: '\(savedRole)' normalized='\(regNormalized)'")
+                } else {
+                    print("WARNING: Profile not found after registration, writing fallback")
+                    userRole = normalizedSelected
                 }
+            } else {
+                print("WARNING: currentUserID nil after registration, using selected role")
+                userRole = normalizedSelected
             }
 
             clearForm()
-            // Set authenticated after successful registration
             if currentUserID != nil {
+                selectedRole = userRole
+                print("REGISTER SUCCESS: setting selectedRole=\(userRole), authState=.authenticated")
+
+                if !pendingGroupCode.isEmpty, userRole == "pelajar" {
+                    let code = pendingGroupCode.uppercased().trimmingCharacters(in: .whitespaces)
+                    do {
+                        try await GroupService.shared.joinGroup(
+                            code: code,
+                            userId: currentUserID!,
+                            userName: fullName
+                        )
+                        print("Joined group \(code) after registration")
+                    } catch {
+                        print("Failed to join group after registration: \(error.localizedDescription)")
+                    }
+                    pendingGroupCode = ""
+                }
+
                 authState = .authenticated
+            } else {
+                print("REGISTER FAILED: currentUserID is nil")
+                errorMessage = "Pendaftaran gagal. Sila cuba lagi."
             }
+            print("=====================================")
         } catch {
-            errorMessage = authService.mapFirebaseError(error)
-            logger.error("Registration failed: \(error.localizedDescription)")
+            let mappedError = authService.mapFirebaseError(error)
+            print("REGISTER FAILED:", mappedError)
+            errorMessage = mappedError
         }
         isLoading = false
         isSigningIn = false
@@ -207,6 +410,7 @@ final class AuthenticationViewModel {
             try authService.signOut()
             clearAuthState()
             clearForm()
+            print("[AuthVM] User signed out")
             logger.info("User signed out successfully")
         } catch {
             errorMessage = authService.mapFirebaseError(error)
@@ -246,8 +450,10 @@ final class AuthenticationViewModel {
         currentUserID = nil
         currentUserName = nil
         currentUserEmail = nil
-        userRole = "student"
-        selectedRole = "student"
+        userRole = "pelajar"
+        errorMessage = nil
+        pendingGroupCode = ""
+        GroupService.shared.leaveGroup()
         authState = .unauthenticated
     }
 
@@ -257,6 +463,7 @@ final class AuthenticationViewModel {
         confirmPassword = ""
         fullName = ""
         agreeToPrivacy = false
+        pendingGroupCode = ""
     }
 
     private func isValidEmail(_ email: String) -> Bool {

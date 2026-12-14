@@ -1,11 +1,12 @@
 import SwiftUI
 
 struct RegisterView: View {
-    @Binding var authVM: AuthenticationViewModel
+    @Bindable var authVM: AuthenticationViewModel
     @Environment(\.dismiss) private var dismiss
 
     @State private var showPassword = false
     @State private var showConfirmPassword = false
+    @State private var groupCode = ""
 
     var body: some View {
         NavigationStack {
@@ -43,8 +44,36 @@ struct RegisterView: View {
                                 .foregroundColor(AppTheme.darkGreen)
 
                             HStack(spacing: 12) {
-                                roleButton(role: "student", title: "Peserta", icon: "person.fill", color: AppTheme.softBlue)
-                                roleButton(role: "facilitator", title: "Fasilitator", icon: "person.fill.gearshape", color: AppTheme.forestGreen)
+                                roleButton(role: "pelajar", title: "Peserta", icon: "person.fill", color: AppTheme.softBlue)
+                                roleButton(role: "fasilitator", title: "Fasilitator", icon: "person.fill.gearshape", color: AppTheme.forestGreen)
+                            }
+                        }
+
+                        // Group code (only for students)
+                        if authVM.selectedRole == "pelajar" {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Kod Kumpulan (Pilihan)")
+                                    .font(AppTheme.captionFont)
+                                    .foregroundColor(AppTheme.darkGreen)
+                                HStack(spacing: 10) {
+                                    Image(systemName: "person.3.fill")
+                                        .foregroundColor(AppTheme.secondaryText)
+                                        .frame(width: 20)
+                                    TextField("Masukkan kod kumpulan", text: $groupCode)
+                                        .textFieldStyle(.plain)
+                                        .autocapitalization(.allCharacters)
+                                        .disableAutocorrection(true)
+                                }
+                                .padding()
+                                .background(AppTheme.cardBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(AppTheme.dividerColor, lineWidth: 1)
+                                )
+                                Text("Dapatkan kod dari fasilitator anda.")
+                                    .font(AppTheme.smallCaption)
+                                    .foregroundColor(AppTheme.secondaryText)
                             }
                         }
 
@@ -75,6 +104,7 @@ struct RegisterView: View {
                             title: authVM.isLoading ? "Mendaftar..." : "Daftar",
                             icon: authVM.isLoading ? nil : "person.badge.plus"
                         ) {
+                            authVM.pendingGroupCode = groupCode
                             Task { await authVM.register() }
                         }
                         .disabled(authVM.isLoading)
@@ -85,6 +115,11 @@ struct RegisterView: View {
                 .padding(.bottom, 40)
             }
             .background(AppTheme.creamBackground.ignoresSafeArea())
+            .onChange(of: authVM.authState) { _, state in
+                if state == .authenticated {
+                    dismiss()
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Tutup") { dismiss() }

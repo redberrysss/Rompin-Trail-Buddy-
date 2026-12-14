@@ -40,6 +40,9 @@ struct Activity1NatureWalkView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
+        .onAppear {
+            viewModel.startSession(participantID: participantID, context: modelContext)
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button {

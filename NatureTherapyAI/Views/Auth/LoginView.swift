@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LoginView: View {
-    @Binding var authVM: AuthenticationViewModel
+    @Bindable var authVM: AuthenticationViewModel
 
     @State private var showRegister = false
     @State private var showForgotPassword = false
@@ -23,7 +23,8 @@ struct LoginView: View {
                             .font(AppTheme.titleFont)
                             .foregroundColor(AppTheme.darkGreen)
 
-                        Text("Log Masuk")
+                        let roleLabel = AuthenticationViewModel.normalizeRole(authVM.selectedRole) == "fasilitator" ? "Fasilitator" : "Pelajar"
+                        Text("Log Masuk \(roleLabel)")
                             .font(AppTheme.subheadline)
                             .foregroundColor(AppTheme.secondaryText)
                     }
@@ -133,10 +134,10 @@ struct LoginView: View {
             }
             .background(AppTheme.creamBackground.ignoresSafeArea())
             .sheet(isPresented: $showRegister) {
-                RegisterView(authVM: $authVM)
+                RegisterView(authVM: authVM)
             }
             .sheet(isPresented: $showForgotPassword) {
-                ForgotPasswordView(authVM: $authVM)
+                ForgotPasswordView(authVM: authVM)
             }
         }
     }

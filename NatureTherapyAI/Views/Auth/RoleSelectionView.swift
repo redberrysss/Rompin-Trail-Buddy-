@@ -24,7 +24,7 @@ struct RoleSelectionView: View {
 
             VStack(spacing: 20) {
                 Button {
-                    onSelectRole("facilitator")
+                    onSelectRole("fasilitator")
                 } label: {
                     roleCard(
                         icon: "person.fill.gearshape",
@@ -37,7 +37,7 @@ struct RoleSelectionView: View {
                 .buttonStyle(ScaleButtonStyle())
 
                 Button {
-                    onSelectRole("student")
+                    onSelectRole("pelajar")
                 } label: {
                     roleCard(
                         icon: "person.fill",

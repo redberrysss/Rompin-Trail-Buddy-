@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 import OSLog
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 @MainActor
 final class Activity2ViewModel: ObservableObject {
     struct SensoryStation: Identifiable {
@@ -96,7 +100,12 @@ final class Activity2ViewModel: ObservableObject {
     }
 
     func startSession(participantID: UUID, context: ModelContext) {
+        guard sessionID == nil else { return }
         self.participantID = participantID
+        if let existing = DatabaseService.shared.fetchActiveSession(participantID: participantID, activityNumber: 2, context: context) {
+            sessionID = existing.id
+            return
+        }
         let session = DatabaseService.shared.createSession(participantID: participantID, activityNumber: 2, context: context)
         sessionID = session.id
     }
@@ -215,6 +224,7 @@ final class Activity2ViewModel: ObservableObject {
             return
         }
         saveAllStations(context: context)
+        Task { await uploadAllToFirebase() }
         let descriptor = FetchDescriptor<ActivitySession>(
             predicate: #Predicate { $0.id == sid }
         )
@@ -223,6 +233,51 @@ final class Activity2ViewModel: ObservableObject {
         }
         progress = 1.0
         showCompletion = true
+    }
+
+    func uploadAllToFirebase() async {
+        let fs = FirebaseDataService.shared
+        let pid = (participantID ?? UUID()).uuidString
+        let sid = (sessionID ?? UUID()).uuidString
+
+        do {
+            try await fs.uploadSession(
+                participantId: pid,
+                activityNumber: 2,
+                startedAt: Date(),
+                completedAt: Date(),
+                isCompleted: true,
+                progress: 1.0
+            )
+        } catch {
+            logger.error("Failed to upload session: \(error.localizedDescription)")
+        }
+
+        for station in stations {
+            guard let selectedValue = station.selectedValue else { continue }
+            let image = station.imagePath.flatMap { ImageStorageService.shared.loadImage(at: $0) }
+            var audioData: Data?
+            if let audioPath = station.audioPath {
+                audioData = try? Data(contentsOf: URL(fileURLWithPath: audioPath))
+            }
+            do {
+                try await fs.uploadSensoryRecord(
+                    participantId: pid,
+                    sessionId: sid,
+                    stationNumber: station.stationNumber,
+                    senseType: station.senseType,
+                    selectedValue: selectedValue,
+                    emotion: station.emotion,
+                    imagePath: station.imagePath,
+                    image: image,
+                    audioPath: station.audioPath,
+                    audioData: audioData,
+                    isSkipped: station.isSkipped
+                )
+            } catch {
+                logger.error("Failed to upload sensory record: \(error.localizedDescription)")
+            }
+        }
     }
 
     func resetActivity() {

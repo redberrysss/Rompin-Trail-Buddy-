@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ForgotPasswordView: View {
-    @Binding var authVM: AuthenticationViewModel
+    @Bindable var authVM: AuthenticationViewModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

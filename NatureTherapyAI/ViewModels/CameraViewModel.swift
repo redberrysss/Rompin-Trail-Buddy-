@@ -148,6 +148,15 @@ final class CameraViewModel: ObservableObject {
                 category: category
             )
 
+            try? await FirebaseDataService.shared.uploadSession(
+                participantId: userId,
+                activityNumber: 1,
+                startedAt: Date(),
+                completedAt: Date(),
+                isCompleted: true,
+                progress: 1.0
+            )
+
             if let context = modelContext {
                 saveToLocalDatabase(
                     image: image,

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 #if canImport(FirebaseAuth) && canImport(FirebaseFirestore)
 import FirebaseAuth
@@ -8,6 +9,7 @@ final class AuthenticationService {
     static let shared = AuthenticationService()
     private let auth = Auth.auth()
     private let db = Firestore.firestore()
+    private let logger = Logger(subsystem: "com.rompinforest.auth", category: "AuthService")
 
     private init() {}
 
@@ -40,8 +42,76 @@ final class AuthenticationService {
     }
 
     func fetchUserRole(uid: String) async throws -> String? {
+        print("========== PROFILE READ ==========")
+        print("Firestore path: users/\(uid)")
+
         let doc = try await db.collection("users").document(uid).getDocument()
-        return doc.data()?["role"] as? String
+
+        print("Document exists:", doc.exists)
+
+        guard doc.exists, let data = doc.data() else {
+            print("Profile document MISSING or EMPTY for UID: \(uid)")
+            print("===================================")
+            return nil
+        }
+
+        let allKeys = data.keys.sorted()
+        print("All document keys:", allKeys)
+        print("Complete profile data:")
+        for key in allKeys {
+            let value = data[key] ?? "nil"
+            let valueType = String(describing: type(of: value))
+            print("  \(key): \(value) (type: \(valueType))")
+        }
+
+        if let raw = data["role"] {
+            let rawStr = String(describing: raw)
+            let roleType = String(describing: type(of: raw))
+            print("Raw 'role' value: '\(rawStr)' type: \(roleType)")
+        } else {
+            print("No 'role' field found at top level")
+        }
+
+        let possibleKeys = [
+            "role", "userRole", "user_type", "userType",
+            "accountType", "jenisPengguna", "peranan", "type"
+        ]
+
+        if let profile = data["profile"] as? [String: Any] {
+            let profileKeys = profile.keys.sorted().joined(separator: ", ")
+            print("Found nested 'profile' with keys: \(profileKeys)")
+            for key in possibleKeys {
+                if let value = profile[key] as? String, !value.isEmpty {
+                    print("Found role in profile.\(key): '\(value)'")
+                    print("===================================")
+                    return value
+                }
+            }
+        }
+
+        if let account = data["account"] as? [String: Any] {
+            let accountKeys = account.keys.sorted().joined(separator: ", ")
+            print("Found nested 'account' with keys: \(accountKeys)")
+            for key in possibleKeys {
+                if let value = account[key] as? String, !value.isEmpty {
+                    print("Found role in account.\(key): '\(value)'")
+                    print("===================================")
+                    return value
+                }
+            }
+        }
+
+        for key in possibleKeys {
+            if let value = data[key] as? String, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                print("Found role at top-level key '\(key)': '\(value)'")
+                print("===================================")
+                return value
+            }
+        }
+
+        print("No role value found in any known key for UID: \(uid)")
+        print("===================================")
+        return nil
     }
 
     func signOut() throws { try auth.signOut() }
@@ -73,6 +143,21 @@ final class AuthenticationService {
 
     func mapFirebaseError(_ error: Error) -> String {
         let nsError = error as NSError
+        print("========== FIREBASE ERROR ==========")
+        print("Error domain:", nsError.domain)
+        print("Error code:", nsError.code)
+        print("Error description:", nsError.localizedDescription)
+        print("=====================================")
+
+        if nsError.domain == "FIRFirestoreErrorDomain" || nsError.domain == "com.google.firestore" {
+            switch nsError.code {
+            case 7: return "Akses ke maklumat akaun ditolak oleh Firebase. Sila semak peraturan pangkalan data."
+            case 5: return "Maklumat akaun tidak dijumpai dalam pangkalan data."
+            case 14: return "Sambungan internet bermasalah. Sila cuba lagi."
+            default: return "Firebase Firestore error (code: \(nsError.code))."
+            }
+        }
+
         switch nsError.code {
         case AuthErrorCode.invalidEmail.rawValue: return "Alamat e-mel tidak sah."
         case AuthErrorCode.wrongPassword.rawValue: return "Kata laluan tidak betul."
@@ -80,6 +165,8 @@ final class AuthenticationService {
         case AuthErrorCode.emailAlreadyInUse.rawValue: return "Alamat e-mel ini telah didaftarkan."
         case AuthErrorCode.weakPassword.rawValue: return "Kata laluan terlalu lemah."
         case AuthErrorCode.networkError.rawValue: return "Sambungan internet tidak tersedia."
+        case AuthErrorCode.tooManyRequests.rawValue: return "Terlalu banyak percubaan. Sila tunggu sebentar."
+        case AuthErrorCode.userDisabled.rawValue: return "Akaun ini telah dilumpuhkan."
         default: return "Tidak berjaya. Sila cuba lagi."
         }
     }
@@ -87,6 +174,7 @@ final class AuthenticationService {
 #else
 final class AuthenticationService {
     static let shared = AuthenticationService()
+    private let logger = Logger(subsystem: "com.rompinforest.auth", category: "AuthService")
     private init() {}
 
     var isSignedIn: Bool { false }

@@ -15,7 +15,48 @@ final class DatabaseService {
         context.insert(participant)
         try? context.save()
         logger.info("Participant created: \(name)")
+        if let groupCode = GroupService.shared.currentGroupCode,
+           let ownerId = AuthenticationService.shared.currentUser?.uid {
+            Task {
+                await GroupService.shared.uploadParticipantToGroup(
+                    code: groupCode,
+                    participantId: participant.id.uuidString,
+                    ownerId: ownerId,
+                    name: name
+                )
+            }
+        }
         return participant
+    }
+
+    func ensureParticipant(id: UUID, name: String, context: ModelContext) {
+        let descriptor = FetchDescriptor<Participant>(
+            predicate: #Predicate { $0.id == id }
+        )
+        if let existing = try? context.fetch(descriptor).first {
+            if existing.name != name {
+                existing.name = name
+                try? context.save()
+                logger.info("Participant name updated: \(name) (id: \(id))")
+            }
+            return
+        }
+        let participant = Participant(name: name)
+        participant.id = id
+        context.insert(participant)
+        try? context.save()
+        logger.info("Participant ensured: \(name) (id: \(id))")
+        if let groupCode = GroupService.shared.currentGroupCode,
+           let ownerId = AuthenticationService.shared.currentUser?.uid {
+            Task {
+                await GroupService.shared.uploadParticipantToGroup(
+                    code: groupCode,
+                    participantId: id.uuidString,
+                    ownerId: ownerId,
+                    name: name
+                )
+            }
+        }
     }
 
     func fetchParticipants(context: ModelContext) -> [Participant] {

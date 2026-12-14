@@ -12,27 +12,38 @@ struct RootView: View {
                     .environment(authVM)
             } else {
                 RoleSelectionView { role in
+                    print("========== ROLE SELECTED ==========")
+                    print("Raw role:", role)
                     selectedRole = role
-                    authVM.selectedRole = role
+                    authVM.selectedRole = AuthenticationViewModel.normalizeRole(role)
+                    authVM.errorMessage = nil
+                    print("Normalized selectedRole:", authVM.selectedRole)
+                    print("====================================")
                 }
             }
         }
         .onChange(of: authVM.authState) { _, newState in
+            print("========== AUTH STATE CHANGE ==========")
+            print("New state:", String(describing: newState))
             if newState == .unauthenticated {
                 selectedRole = nil
+                print("Unauthenticated → showing RoleSelectionView")
             }
+            print("=======================================")
         }
     }
 
     @ViewBuilder
     private func authContent(for role: String) -> some View {
+        let normalized = AuthenticationViewModel.normalizeRole(authVM.userRole)
+
         switch authVM.authState {
         case .loading:
             loadingView
         case .authenticated:
             mainAppView(for: role)
         case .unauthenticated:
-            LoginView(authVM: $authVM)
+            LoginView(authVM: authVM)
         }
     }
 
@@ -52,12 +63,11 @@ struct RootView: View {
 
     @ViewBuilder
     private func mainAppView(for role: String) -> some View {
-        Group {
-            if role == "facilitator" {
-                MainTabView(participantID: nil, participantName: nil)
-            } else {
-                MainTabView(participantID: UUID(), participantName: authVM.currentUserName ?? "Peserta")
-            }
+        let normalized = AuthenticationViewModel.normalizeRole(authVM.userRole)
+        if normalized == "fasilitator" {
+            MainTabView(participantID: nil, participantName: nil)
+        } else {
+            MainTabView(participantID: authVM.participantID, participantName: authVM.currentUserName ?? "Peserta")
         }
     }
 }

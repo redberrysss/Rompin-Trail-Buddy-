@@ -23,3 +23,11 @@ final class Participant {
         self.notes = notes
     }
 }
+
+extension Participant {
+    var avatarColor: String {
+        let colors = ["2E7D32", "2196F3", "FF9800", "9C27B0", "F44336", "00BCD4", "FF5722", "607D8B"]
+        let index = abs(name.hash) % colors.count
+        return colors[index]
+    }
+}

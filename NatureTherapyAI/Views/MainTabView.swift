@@ -3,6 +3,7 @@ import SwiftData
 
 struct MainTabView: View {
     @Environment(AuthenticationViewModel.self) private var authVM
+    @Environment(\.modelContext) private var modelContext
     @State private var selectedTab: Int = 0
     @State private var showAccount = false
 
@@ -10,7 +11,7 @@ struct MainTabView: View {
     let participantName: String?
 
     private var isFacilitator: Bool {
-        authVM.userRole == "facilitator"
+        AuthenticationViewModel.normalizeRole(authVM.selectedRole) == "fasilitator"
     }
 
     var body: some View {
@@ -25,6 +26,11 @@ struct MainTabView: View {
         .ignoresSafeArea(.keyboard)
         .sheet(isPresented: $showAccount) {
             AccountView()
+        }
+        .onAppear {
+            if !isFacilitator, let pid = participantID, let name = participantName {
+                DatabaseService.shared.ensureParticipant(id: pid, name: name, context: modelContext)
+            }
         }
     }
 

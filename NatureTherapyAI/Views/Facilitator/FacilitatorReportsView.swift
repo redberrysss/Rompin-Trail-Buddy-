@@ -1,6 +1,10 @@
 import SwiftUI
 import SwiftData
 
+#if canImport(FirebaseFirestore)
+import FirebaseFirestore
+#endif
+
 struct FacilitatorReportsView: View {
     @Query private var participants: [Participant]
     @Query private var sessions: [ActivitySession]
@@ -8,6 +12,12 @@ struct FacilitatorReportsView: View {
     @Query private var sensoryRecords: [SensoryRecord]
     @Query private var treasureRecords: [TreasureRecord]
     @Query private var artworks: [ArtworkRecord]
+
+    @State private var cloudSessions: [FSSession] = []
+    @State private var cloudObservations: [FSObservation] = []
+    @State private var cloudSensory: [FSSensoryRecord] = []
+    @State private var cloudTreasures: [FSTreasureRecord] = []
+    @State private var cloudArtworks: [FSArtworkRecord] = []
 
     var body: some View {
         NavigationStack {
@@ -25,6 +35,50 @@ struct FacilitatorReportsView: View {
             .navigationTitle("Laporan")
             .navigationBarTitleDisplayMode(.large)
         }
+        .task {
+            await loadCloudData()
+        }
+    }
+
+    private func loadCloudData() async {
+        if let groupCode = GroupService.shared.currentGroupCode {
+            do {
+                let gs = GroupService.shared
+                async let s = gs.fetchGroupSessions(code: groupCode)
+                async let o = gs.fetchGroupObservations(code: groupCode)
+                async let sr = gs.fetchGroupSensoryRecords(code: groupCode)
+                async let tr = gs.fetchGroupTreasureRecords(code: groupCode)
+                async let ar = gs.fetchGroupArtworks(code: groupCode)
+                cloudSessions = try await s
+                cloudObservations = try await o
+                cloudSensory = try await sr
+                cloudTreasures = try await tr
+                cloudArtworks = try await ar
+            } catch {
+                await loadPersonalCloudData()
+            }
+        } else {
+            await loadPersonalCloudData()
+        }
+    }
+
+    private func loadPersonalCloudData() async {
+        guard let userId = AuthenticationService.shared.currentUser?.uid else { return }
+        do {
+            let fs = FirebaseDataService.shared
+            async let s = fs.fetchAllSessions(for: userId)
+            async let o = fs.fetchAllObservations(for: userId)
+            async let sr = fs.fetchAllSensoryRecords(for: userId)
+            async let tr = fs.fetchAllTreasureRecords(for: userId)
+            async let ar = fs.fetchAllArtworks(for: userId)
+            cloudSessions = try await s
+            cloudObservations = try await o
+            cloudSensory = try await sr
+            cloudTreasures = try await tr
+            cloudArtworks = try await ar
+        } catch {
+            // Cloud fetch failed
+        }
     }
 
     private var reportSummaryCard: some View {
@@ -39,8 +93,8 @@ struct FacilitatorReportsView: View {
             }
 
             let totalParticipants = participants.count
-            let totalSessions = sessions.count
-            let completedSessions = sessions.filter { $0.isCompleted }.count
+            let totalSessions = sessions.count + cloudSessions.count
+            let completedSessions = sessions.filter { $0.isCompleted }.count + cloudSessions.filter { $0.isCompleted }.count
             let completionRate = totalSessions > 0 ? Double(completedSessions) / Double(totalSessions) * 100 : 0
 
             HStack(spacing: 0) {
@@ -87,7 +141,9 @@ struct FacilitatorReportsView: View {
 
             let activityNames = ["Jelajah Hutan", "Aktiviti Sensori", "Treasure Hunt", "Seni Alam"]
             ForEach(Array(activityNames.enumerated()), id: \.offset) { index, name in
-                let count = sessions.filter { $0.activityNumber == index + 1 && $0.isCompleted }.count
+                let localCount = sessions.filter { $0.activityNumber == index + 1 && $0.isCompleted }.count
+                let cloudCount = cloudSessions.filter { $0.activityNumber == index + 1 && $0.isCompleted }.count
+                let count = localCount + cloudCount
                 HStack {
                     Text(name)
                         .font(AppTheme.bodyFont)
@@ -121,8 +177,10 @@ struct FacilitatorReportsView: View {
                 Spacer()
             }
 
-            let recentSessions = sessions.sorted(by: { ($0.startedAt) > ($1.startedAt) }).prefix(5)
-            if recentSessions.isEmpty {
+            let localRecent = sessions.sorted(by: { $0.startedAt > $1.startedAt })
+            let cloudRecent = cloudSessions.sorted(by: { $0.startedAt > $1.startedAt })
+            let recentSessions: ArraySlice<FSSession> = cloudRecent.prefix(5)
+            if localRecent.isEmpty && recentSessions.isEmpty {
                 Text("Belum ada aktiviti")
                     .font(AppTheme.bodyFont)
                     .foregroundColor(AppTheme.secondaryText)
